@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 3
-                  versionName = "3.0"
+                  versionCode = 5
+                  versionName = "4.1"
               }
               signingConfigs {
                   getByName("debug") {
@@ -308,6 +308,8 @@ jobs:
               private var devamDeneme = 0
               private var sonMesaj: Triple<String, String, Boolean>? = null // no, ad, wa
               private var sonMesajMetni: String? = null
+              private var rehberCache: List<Pair<String, String>> = emptyList()
+              private var rehberCacheZaman: Long = 0L
 
               private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
               private fun sp() = getSharedPreferences("asistan", Context.MODE_PRIVATE)
@@ -488,7 +490,7 @@ jobs:
                       if (v != null) tts.voice = v
                   } catch (_: Exception) {
                   }
-                  tts.setSpeechRate(0.98f)
+                  tts.setSpeechRate(1.08f)
                   tts.setPitch(1.0f)
               }
 
@@ -546,8 +548,7 @@ jobs:
                       return
                   }
                   tts.stop()
-                  recognizer?.destroy()
-                  val r = SpeechRecognizer.createSpeechRecognizer(this)
+                  val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
                   r.setRecognitionListener(object : RecognitionListener {
                       override fun onReadyForSpeech(p: Bundle?) {
                           orb.durum = OrbView.Durum.DINLIYOR
@@ -560,7 +561,12 @@ jobs:
                           orb.durum = OrbView.Durum.DUSUNUYOR
                           status.text = "Düşünüyorum..."
                       }
-                      override fun onPartialResults(p: Bundle?) {}
+                      override fun onPartialResults(p: Bundle?) {
+                          val pText = p?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                          if (!pText.isNullOrBlank()) {
+                              result.text = "“$pText...”"
+                          }
+                      }
                       override fun onEvent(t: Int, p: Bundle?) {}
                       override fun onError(e: Int) {
                           orb.durum = OrbView.Durum.BOSTA
@@ -574,11 +580,15 @@ jobs:
                           ) {
                               devamDeneme++
                               status.text = "Tekrar dinliyorum..."
-                              handler.postDelayed({ dinle() }, 500)
+                              handler.postDelayed({ dinle() }, 250)
                               return
                           }
+                          if (e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                              try { recognizer?.destroy() } catch (_: Exception) {}
+                              recognizer = null
+                          }
                           status.text = "Dokun ve konuş"
-                          if (surekli) handler.postDelayed({ dinle() }, 700) else {
+                          if (surekli) handler.postDelayed({ dinle() }, 250) else {
                               devam = null
                               devamDeneme = 0
                           }
@@ -605,13 +615,20 @@ jobs:
                           }
                       }
                   })
-                  recognizer = r
                   val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
-                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
-                  r.startListening(i)
+                  i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                  i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
+                  try {
+                      r.cancel()
+                      r.startListening(i)
+                  } catch (_: Exception) {
+                      try { r.destroy() } catch (_: Exception) {}
+                      recognizer = null
+                  }
               }
 
               private fun aiAyarlariGoster() {
@@ -633,8 +650,8 @@ jobs:
                   layout.addView(keyInput)
 
                   val modelInput = EditText(this)
-                  modelInput.hint = "Model adı (varsayılan: gemini-2.5-flash-lite)"
-                  modelInput.setText(prefs.getString("gemini_model", "gemini-2.5-flash-lite"))
+                  modelInput.hint = "Model adı (varsayılan: gemini-3.5-flash-lite)"
+                  modelInput.setText(prefs.getString("gemini_model", "gemini-3.5-flash-lite"))
                   layout.addView(modelInput)
 
                   AlertDialog.Builder(this)
@@ -642,7 +659,7 @@ jobs:
                       .setView(layout)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
-                          val m = modelInput.text.toString().trim().ifEmpty { "gemini-2.5-flash-lite" }
+                          val m = modelInput.text.toString().trim().ifEmpty { "gemini-3.5-flash-lite" }
                           prefs.edit().putString("gemini_key", k).putString("gemini_model", m).apply()
                           val mesaj = if (k.isEmpty()) "Ayarlar kaydedildi. Yapay zeka anahtarı temizlendi; Wikipedia kullanılacak."
                           else "Yapay zeka anahtarı kaydedildi. Artık her soruyu sorabilirsin!"
@@ -737,8 +754,14 @@ jobs:
 
               // ---------- KOMUTLAR ----------
               private fun isle(text: String): String {
-                  val q = text.lowercase(tr).replace('’', '\'').replace('“', '"').replace('”', '"').trim()
-                  val kelimeler = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                  val q = text.lowercase(tr)
+                      .replace('’', '\'')
+                      .replace('“', '"')
+                      .replace('”', '"')
+                      .replace(Regex("[,.;!?]+"), " ")
+                      .replace(Regex("\\s+"), " ")
+                      .trim()
+                  val kelimeler = q.split(" ").filter { it.isNotEmpty() }
                   val son = kelimeler.lastOrNull() ?: ""
                   val acFiil = kelimeler.any { it == "aç" || it == "açar" || it.startsWith("etkinleştir") || it == "aktif" }
                   val kapatFiil = kelimeler.any { it.startsWith("kapa") || it == "söndür" || it.startsWith("devre") }
@@ -1202,55 +1225,77 @@ jobs:
                   return kaliplar.any { it in q } || q.endsWith(" kim") || q.endsWith(" ne")
               }
 
+              private fun geminiCagir(model: String, soru: String, apiKey: String): Pair<Int, String> {
+                  var conn: HttpURLConnection? = null
+                  return try {
+                      val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                      conn = url.openConnection() as HttpURLConnection
+                      conn.requestMethod = "POST"
+                      conn.connectTimeout = 7000
+                      conn.readTimeout = 10000
+                      conn.doOutput = true
+                      conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                      conn.setRequestProperty("x-goog-api-key", apiKey)
+
+                      val body = JSONObject()
+                      val sysPart = JSONObject().put(
+                          "text",
+                          "Sen Türkçe konuşan hızlı ve net bir Android sesli asistanısın. Kısa, doğal ve sesli okunmaya uygun cevap ver (en fazla 2-3 cümle, markdown kullanma)."
+                      )
+                      body.put("system_instruction", JSONObject().put("parts", JSONArray().put(sysPart)))
+                      val userPart = JSONObject().put("text", soru)
+                      body.put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(userPart))))
+                      body.put("generationConfig", JSONObject().put("maxOutputTokens", 180).put("temperature", 0.6))
+
+                      conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                      val code = conn.responseCode
+                      val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                      val raw = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                      if (code in 200..299) {
+                          val metin = JSONObject(raw)
+                              .getJSONArray("candidates")
+                              .getJSONObject(0)
+                              .getJSONObject("content")
+                              .getJSONArray("parts")
+                              .getJSONObject(0)
+                              .getString("text")
+                              .replace("*", "")
+                              .replace("#", "")
+                              .trim()
+                          Pair(code, metin.ifEmpty { "Yapay zekadan boş cevap geldi." })
+                      } else {
+                          Pair(code, "")
+                      }
+                  } catch (_: Exception) {
+                      Pair(-1, "")
+                  } finally {
+                      conn?.disconnect()
+                  }
+              }
+
               private fun geminiSor(soru: String, apiKey: String): String {
-                  val model = (sp().getString("gemini_model", "gemini-2.5-flash-lite") ?: "gemini-2.5-flash-lite").trim()
+                  val secili = (sp().getString("gemini_model", "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite").trim()
+                  val denenecek = listOf(secili, "gemini-3.5-flash-lite", "gemini-3.8-flash").distinct()
                   bekliyor = true
                   status.text = "Yapay zeka düşünüyor..."
                   Thread {
-                      var conn: HttpURLConnection? = null
-                      val cevap = try {
-                          val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
-                          conn = url.openConnection() as HttpURLConnection
-                          conn.requestMethod = "POST"
-                          conn.connectTimeout = 10000
-                          conn.readTimeout = 15000
-                          conn.doOutput = true
-                          conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                          conn.setRequestProperty("x-goog-api-key", apiKey)
-
-                          val body = JSONObject()
-                          val sysPart = JSONObject().put(
-                              "text",
-                              "Sen Türkçe konuşan yardımcı bir Android sesli asistanısın. Cevaplarını kısa, net, doğal ve sesli okunmaya uygun ver (en fazla 3-4 cümle, markdown kullanma)."
-                          )
-                          body.put("system_instruction", JSONObject().put("parts", JSONArray().put(sysPart)))
-                          val userPart = JSONObject().put("text", soru)
-                          body.put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(userPart))))
-
-                          conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-                          val code = conn.responseCode
-                          val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                          val raw = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                          if (code in 200..299) {
-                              val json = JSONObject(raw)
-                              val metin = json.getJSONArray("candidates")
-                                  .getJSONObject(0)
-                                  .getJSONObject("content")
-                                  .getJSONArray("parts")
-                                  .getJSONObject(0)
-                                  .getString("text")
-                                  .replace("*", "")
-                                  .replace("#", "")
-                                  .trim()
-                              metin.ifEmpty { "Yapay zekadan boş cevap geldi." }
-                          } else {
-                              "Yapay zeka yanıt veremedi (hata $code). Ayarlardan API anahtarını veya model adını kontrol eder misin?"
+                      var sonKod = -1
+                      var sonuc = ""
+                      for (m in denenecek) {
+                          val (kod, metin) = geminiCagir(m, soru, apiKey)
+                          sonKod = kod
+                          if (kod in 200..299) {
+                              sonuc = metin
+                              if (m != secili) {
+                                  sp().edit().putString("gemini_model", m).apply()
+                              }
+                              break
                           }
-                      } catch (_: Exception) {
-                          "Yapay zekaya şu an bağlanamadım, internet bağlantını kontrol eder misin?"
-                      } finally {
-                          conn?.disconnect()
+                          if (kod != 404) break
                       }
+                      val cevap = if (sonuc.isNotEmpty()) sonuc
+                      else if (sonKod == -1) "Yapay zekaya şu an bağlanamadım, internet bağlantını kontrol eder misin?"
+                      else "Yapay zeka yanıt veremedi (hata $sonKod). Ayarlardan API anahtarını kontrol eder misin?"
                       cevapGoster(cevap)
                   }.start()
                   return ""
@@ -1801,6 +1846,7 @@ jobs:
 
               private fun havaDurumu(): String {
                   bekliyor = true
+                  status.text = "Hava durumuna bakıyorum..."
                   Thread {
                       val s = try {
                           val raw = httpGet("https://wttr.in/?format=%l:+%C+%t&lang=tr").trim()
@@ -1864,7 +1910,8 @@ jobs:
                   val s = kelime.substringBefore("'").trim()
                   val ekler = listOf(
                       "nın", "nin", "nun", "nün", "yla", "yle", "dan", "den", "tan", "ten",
-                      "ya", "ye", "na", "ne", "la", "le", "ın", "in", "un", "ün", "a", "e"
+                      "yı", "yi", "yu", "yü", "nı", "ni", "nu", "nü",
+                      "ya", "ye", "na", "ne", "la", "le", "ın", "in", "un", "ün", "a", "e", "ı", "i", "u", "ü"
                   )
                   for (ek in ekler) {
                       if (s.length > ek.length + 2 && s.endsWith(ek)) {
@@ -1898,22 +1945,30 @@ jobs:
                   if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return emptyList()
                   val aday = adayIsimler(isim)
                   val normAday = aday.map { trNorm(it) }.distinct()
-                  val liste = ArrayList<Pair<String, String>>()
-                  val c = contentResolver.query(
-                      ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                      arrayOf(
-                          ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                          ContactsContract.CommonDataKinds.Phone.NUMBER
-                      ),
-                      null, null, null
-                  )
-                  if (c != null) {
-                      while (c.moveToNext()) {
-                          val ad = c.getString(0)?.trim()
-                          val no = c.getString(1)?.trim()
-                          if (!ad.isNullOrEmpty() && !no.isNullOrEmpty()) liste.add(Pair(ad, no))
+                  val simdi = System.currentTimeMillis()
+                  val liste = if (rehberCache.isNotEmpty() && simdi - rehberCacheZaman < 60_000L) {
+                      rehberCache
+                  } else {
+                      val yeniListe = ArrayList<Pair<String, String>>()
+                      val c = contentResolver.query(
+                          ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                          arrayOf(
+                              ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                              ContactsContract.CommonDataKinds.Phone.NUMBER
+                          ),
+                          null, null, null
+                      )
+                      if (c != null) {
+                          while (c.moveToNext()) {
+                              val ad = c.getString(0)?.trim()
+                              val no = c.getString(1)?.trim()
+                              if (!ad.isNullOrEmpty() && !no.isNullOrEmpty()) yeniListe.add(Pair(ad, no))
+                          }
+                          c.close()
                       }
-                      c.close()
+                      rehberCache = yeniListe
+                      rehberCacheZaman = simdi
+                      yeniListe
                   }
                   for (a in aday) {
                       val bulunanlar = liste.filter { k ->
@@ -2003,10 +2058,39 @@ jobs:
 
               private fun mesajBaslat(kelimeler: List<String>, q: String, wa: Boolean): String {
                   val konumGonder = "konumumu" in q || ("konum" in q && ("gönder" in q || "at" in q || "yolla" in q))
+                  val fiilSet = setOf(
+                      "gönder", "göndersene", "gönderir", "at", "atsana",
+                      "yaz", "yazsana", "yolla", "yollasana", "ilet", "diye", "lütfen", "misin", "mısın", "musun"
+                  )
                   var hazirMetin: String? = null
                   var kisiHam = ""
+
+                  val mesajIdx = kelimeler.indexOfFirst { it.startsWith("mesaj") || it == "sms" }
                   val diyeIdx = kelimeler.indexOf("diye")
-                  if (diyeIdx > 1) {
+
+                  if (mesajIdx > 0) {
+                      val onceki = kelimeler.take(mesajIdx)
+                          .filter {
+                              it !in mesajDurakKelimeler &&
+                                  !it.startsWith("whatsapp") && !it.startsWith("vatsap") && !it.startsWith("watsap") &&
+                                  it !in listOf("a", "e", "ya", "ye")
+                          }
+                      val sonraki = kelimeler.drop(mesajIdx + 1)
+                          .dropWhile { it in fiilSet }
+                          .dropLastWhile { it in fiilSet }
+                          .filter {
+                              !it.startsWith("whatsapp") && !it.startsWith("vatsap") && !it.startsWith("watsap") &&
+                                  it != "diye" && it != "lütfen"
+                          }
+                      if (onceki.isNotEmpty()) {
+                          kisiHam = onceki.joinToString(" ")
+                          if (sonraki.isNotEmpty()) {
+                              hazirMetin = sonraki.joinToString(" ")
+                          }
+                      }
+                  }
+
+                  if (kisiHam.isEmpty() && diyeIdx > 1) {
                       val onceki = kelimeler.take(diyeIdx)
                           .filter { it !in mesajDurakKelimeler && !it.startsWith("whatsapp") && !it.startsWith("vatsap") }
                       if (onceki.size >= 2) {
@@ -2015,7 +2099,9 @@ jobs:
                       } else if (onceki.size == 1) {
                           kisiHam = onceki.first()
                       }
-                  } else {
+                  }
+
+                  if (kisiHam.isEmpty()) {
                       val temiz = kelimeler.filter {
                           it !in mesajDurakKelimeler &&
                               !it.startsWith("whatsapp") && !it.startsWith("vatsap") && !it.startsWith("watsap") &&
@@ -2034,11 +2120,13 @@ jobs:
                           }
                       }
                   }
+
+                  val finalMetin = if (konumGonder) konumMesajMetni() else hazirMetin
                   if (kisiHam.isEmpty()) {
-                      devam = { y -> mesajAlici(y, wa, if (konumGonder) konumMesajMetni() else hazirMetin) }
+                      devam = { y -> mesajAlici(y, wa, finalMetin) }
                       return if (wa) "WhatsApp'tan kime göndereyim?" else "Kime göndereyim?"
                   }
-                  return mesajAlici(kisiHam, wa, if (konumGonder) konumMesajMetni() else hazirMetin)
+                  return mesajAlici(kisiHam, wa, finalMetin)
               }
 
               private fun konumMesajMetni(): String? {
@@ -2076,20 +2164,15 @@ jobs:
                   val ad = hamAd.replaceFirstChar { it.titlecase(tr) }
                   val kanal = if (wa) "WhatsApp'tan " else ""
                   if (!hazirMetin.isNullOrBlank()) {
-                      devam = { onay ->
-                          if (iptalMi(onay)) "Tamam, vazgeçtim."
-                          else if (evetMi(onay)) mesajGonder(no, ad, hazirMetin, wa)
-                          else "Tamam, göndermedim."
-                      }
-                      return "${kanal}$ad kişisine “$hazirMetin” diye göndereyim mi?"
+                      return mesajGonder(no, ad, hazirMetin, wa)
                   }
                   devam = { metin ->
-                      devam = { onay ->
-                          if (iptalMi(onay)) "Tamam, vazgeçtim."
-                          else if (evetMi(onay)) mesajGonder(no, ad, metin, wa)
-                          else "Tamam, göndermedim."
+                      val temizMetin = metin.trim()
+                      if (temizMetin.isEmpty() || iptalMi(temizMetin)) {
+                          "Tamam, vazgeçtim."
+                      } else {
+                          mesajGonder(no, ad, temizMetin, wa)
                       }
-                      "${kanal}$ad kişisine “$metin” diye göndereyim mi?"
                   }
                   return "${kanal}$ad için ne yazayım?"
               }
