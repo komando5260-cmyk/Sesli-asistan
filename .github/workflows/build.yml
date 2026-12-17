@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = 2
+                  versionName = "2.0"
               }
               signingConfigs {
                   getByName("debug") {
@@ -68,6 +68,7 @@ jobs:
               <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
               <uses-permission android:name="android.permission.SEND_SMS" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.BLUETOOTH" />
@@ -79,12 +80,20 @@ jobs:
               <uses-permission android:name="android.permission.WRITE_SETTINGS" />
               <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
               <queries>
+                  <package android:name="com.whatsapp" />
+                  <package android:name="com.whatsapp.w4b" />
+                  <package android:name="org.telegram.messenger" />
+                  <package android:name="com.spotify.music" />
                   <intent>
                       <action android:name="android.intent.action.MAIN" />
                       <category android:name="android.intent.category.LAUNCHER" />
                   </intent>
                   <intent><action android:name="android.speech.RecognitionService" /></intent>
                   <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+                  <intent>
+                      <action android:name="android.intent.action.VIEW" />
+                      <data android:scheme="https" />
+                  </intent>
               </queries>
               <application
                   android:icon="@mipmap/ic_launcher"
@@ -96,9 +105,128 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+                  <service
+                      android:name=".WhatsAppSendService"
+                      android:exported="true"
+                      android:label="@string/wa_service_label"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/whatsapp_service" />
+                  </service>
               </application>
           </manifest>
           EOF_2
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/strings.xml <<'EOF_STR'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Sesli Asistan</string>
+              <string name="wa_service_label">Sesli Asistan Otomatik Gönderme</string>
+              <string name="wa_service_desc">Sesli onayınızdan sonra WhatsApp mesajında gönder tuşuna otomatik basar.</string>
+          </resources>
+          EOF_STR
+          mkdir -p app/src/main/res/xml
+          cat > app/src/main/res/xml/whatsapp_service.xml <<'EOF_WAXML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
+              android:canRetrieveWindowContent="true"
+              android:description="@string/wa_service_desc"
+              android:notificationTimeout="150"
+              android:packageNames="com.whatsapp,com.whatsapp.w4b" />
+          EOF_WAXML
+          mkdir -p app/src/main/java/com/umit/asistan
+          cat > app/src/main/java/com/umit/asistan/WhatsAppSendService.kt <<'EOF_WAKT'
+          package com.umit.asistan
+
+          import android.accessibilityservice.AccessibilityService
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
+
+          class WhatsAppSendService : AccessibilityService() {
+
+              companion object {
+                  @Volatile
+                  var aktif: Boolean = false
+
+                  @Volatile
+                  private var beklemede: Boolean = false
+
+                  @Volatile
+                  private var sonZaman: Long = 0L
+
+                  fun gonderimiBeklet() {
+                      beklemede = true
+                      sonZaman = System.currentTimeMillis()
+                  }
+
+                  fun iptalEt() {
+                      beklemede = false
+                  }
+              }
+
+              override fun onServiceConnected() {
+                  super.onServiceConnected()
+                  aktif = true
+              }
+
+              override fun onInterrupt() {
+                  beklemede = false
+              }
+
+              override fun onDestroy() {
+                  aktif = false
+                  beklemede = false
+                  super.onDestroy()
+              }
+
+              override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+                  if (!beklemede) return
+                  if (System.currentTimeMillis() - sonZaman > 15_000L) {
+                      beklemede = false
+                      return
+                  }
+                  val pkg = event?.packageName?.toString() ?: return
+                  if (pkg != "com.whatsapp" && pkg != "com.whatsapp.w4b") return
+
+                  val kok = rootInActiveWindow ?: return
+                  try {
+                      val hedefId = if (pkg == "com.whatsapp.w4b") {
+                          "com.whatsapp.w4b:id/send"
+                      } else {
+                          "com.whatsapp:id/send"
+                      }
+                      val dugmeler = kok.findAccessibilityNodeInfosByViewId(hedefId)
+                      val dugme = dugmeler?.firstOrNull { it.isClickable && it.isEnabled }
+                          ?: findSendByDescription(kok)
+                      if (dugme != null) {
+                          beklemede = false
+                          dugme.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                      }
+                  } catch (_: Exception) {
+                  }
+              }
+
+              private fun findSendByDescription(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+                  if (node == null) return null
+                  val desc = node.contentDescription?.toString()?.lowercase() ?: ""
+                  if (node.isClickable && node.isEnabled && (desc == "gönder" || desc == "send")) {
+                      return node
+                  }
+                  for (i in 0 until node.childCount) {
+                      val found = findSendByDescription(node.getChild(i))
+                      if (found != null) return found
+                  }
+                  return null
+              }
+          }
+          EOF_WAKT
           mkdir -p app/src/main/java/com/umit/asistan
           cat > app/src/main/java/com/umit/asistan/MainActivity.kt <<'EOF_3'
           package com.umit.asistan
@@ -147,8 +275,12 @@ jobs:
           import android.view.WindowManager
           import android.widget.Button
           import android.widget.FrameLayout
+          import android.widget.HorizontalScrollView
           import android.widget.LinearLayout
           import android.widget.TextView
+          import org.json.JSONObject
+          import java.net.HttpURLConnection
+          import java.net.URL
           import java.text.SimpleDateFormat
           import java.util.Calendar
           import java.util.Date
@@ -168,6 +300,9 @@ jobs:
               private var onde = false
               private var bekliyor = false
               private var devam: ((String) -> String)? = null
+              private var devamDeneme = 0
+              private var sonMesaj: Triple<String, String, Boolean>? = null // no, ad, wa
+              private var sonMesajMetni: String? = null
 
               private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -185,7 +320,7 @@ jobs:
                   val ust = LinearLayout(this)
                   ust.orientation = LinearLayout.VERTICAL
                   ust.gravity = Gravity.CENTER_HORIZONTAL
-                  ust.setPadding(0, dp(48), 0, 0)
+                  ust.setPadding(0, dp(44), 0, 0)
                   val baslik = TextView(this)
                   baslik.text = "SESLİ ASİSTAN"
                   baslik.textSize = 13f
@@ -207,11 +342,47 @@ jobs:
                   result.textSize = 17f
                   result.setTextColor(Color.WHITE)
                   result.gravity = Gravity.CENTER
-                  result.setPadding(dp(28), 0, dp(28), 0)
+                  result.setPadding(dp(24), 0, dp(24), 0)
                   result.setShadowLayer(10f, 0f, 2f, Color.BLACK)
                   val rlp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
-                  rlp.bottomMargin = dp(104)
+                  rlp.bottomMargin = dp(148)
                   kok.addView(result, rlp)
+
+                  // Hızlı komut çipleri
+                  val chipScroll = HorizontalScrollView(this)
+                  chipScroll.isHorizontalScrollBarEnabled = false
+                  val chipRow = LinearLayout(this)
+                  chipRow.orientation = LinearLayout.HORIZONTAL
+                  chipRow.setPadding(dp(16), 0, dp(16), 0)
+                  val hizli = listOf(
+                      "Günlük özet" to "günlük özet",
+                      "Hava durumu" to "hava durumu",
+                      "Dolar kaç TL" to "dolar kaç lira",
+                      "WhatsApp mesaj" to "whatsapp'tan mesaj gönder",
+                      "7'ye alarm" to "sabah 7'ye alarm kur",
+                      "Notlarım" to "notlarımı oku",
+                      "Alışveriş" to "alışveriş listemi oku"
+                  )
+                  for ((etiket, komut) in hizli) {
+                      val tv = TextView(this)
+                      tv.text = etiket
+                      tv.textSize = 13f
+                      tv.setTextColor(0xFFFFE0B2.toInt())
+                      tv.setPadding(dp(14), dp(8), dp(14), dp(8))
+                      val cbg = GradientDrawable()
+                      cbg.cornerRadius = dp(18).toFloat()
+                      cbg.setColor(0x44000000)
+                      cbg.setStroke(dp(1), 0x88FFB74D.toInt())
+                      tv.background = cbg
+                      val clp = LinearLayout.LayoutParams(-2, -2)
+                      clp.marginEnd = dp(8)
+                      tv.setOnClickListener { komutuCalistir(komut) }
+                      chipRow.addView(tv, clp)
+                  }
+                  chipScroll.addView(chipRow)
+                  val slp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
+                  slp.bottomMargin = dp(94)
+                  kok.addView(chipScroll, slp)
 
                   surekliBtn = Button(this)
                   surekliBtn.text = "Sürekli dinle: KAPALI"
@@ -226,7 +397,7 @@ jobs:
                   surekliBtn.background = bg
                   surekliBtn.setOnClickListener { surekliDegistir(!surekli) }
                   val blp = FrameLayout.LayoutParams(-2, dp(52), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-                  blp.bottomMargin = dp(32)
+                  blp.bottomMargin = dp(28)
                   kok.addView(surekliBtn, blp)
 
                   setContentView(kok)
@@ -237,7 +408,8 @@ jobs:
                       Manifest.permission.CALL_PHONE,
                       Manifest.permission.SEND_SMS,
                       Manifest.permission.ANSWER_PHONE_CALLS,
-                      Manifest.permission.ACCESS_FINE_LOCATION
+                      Manifest.permission.ACCESS_FINE_LOCATION,
+                      Manifest.permission.ACCESS_COARSE_LOCATION
                   )
                   if (gerekli.any { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) {
                       requestPermissions(gerekli, 1)
@@ -268,14 +440,14 @@ jobs:
                           override fun onDone(id: String?) {
                               runOnUiThread {
                                   orb.durum = OrbView.Durum.BOSTA
-                                  status.text = "Dokun ve konuş"
+                                  status.text = if (devam != null) "Cevabını bekliyorum..." else "Dokun ve konuş"
                                   if (surekli || devam != null) dinle()
                               }
                           }
                           override fun onError(id: String?) {
                               runOnUiThread {
                                   orb.durum = OrbView.Durum.BOSTA
-                                  if (surekli) dinle()
+                                  if (surekli || devam != null) dinle()
                               }
                           }
                       })
@@ -289,9 +461,9 @@ jobs:
                           ?.sortedByDescending { it.quality }
                           ?.firstOrNull()
                       if (v != null) tts.voice = v
-                  } catch (e: Exception) {
+                  } catch (_: Exception) {
                   }
-                  tts.setSpeechRate(0.97f)
+                  tts.setSpeechRate(0.98f)
                   tts.setPitch(1.0f)
               }
 
@@ -307,6 +479,23 @@ jobs:
                       recognizer?.cancel()
                       orb.durum = OrbView.Durum.BOSTA
                       status.text = "Dokun ve konuş"
+                  }
+              }
+
+              private fun komutuCalistir(text: String) {
+                  devam = null
+                  devamDeneme = 0
+                  val cevap = try {
+                      isle(text)
+                  } catch (_: Exception) {
+                      "Bir şeyler ters gitti, tekrar dener misin?"
+                  }
+                  result.text = "“$text”\n\n$cevap"
+                  if (cevap.isNotEmpty()) {
+                      konus(cevap)
+                  } else if (!bekliyor) {
+                      orb.durum = OrbView.Durum.BOSTA
+                      if (surekli) dinle()
                   }
               }
 
@@ -326,7 +515,7 @@ jobs:
                   r.setRecognitionListener(object : RecognitionListener {
                       override fun onReadyForSpeech(p: Bundle?) {
                           orb.durum = OrbView.Durum.DINLIYOR
-                          status.text = "Dinliyorum..."
+                          status.text = if (devam != null) "Dinliyorum (cevap bekliyorum)..." else "Dinliyorum..."
                       }
                       override fun onBeginningOfSpeech() {}
                       override fun onRmsChanged(v: Float) { orb.mikSeviyesi(v) }
@@ -344,19 +533,31 @@ jobs:
                               status.text = "Mikrofon izni yok"
                               return
                           }
+                          if (devam != null && devamDeneme < 1 &&
+                              (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                          ) {
+                              devamDeneme++
+                              status.text = "Tekrar dinliyorum..."
+                              handler.postDelayed({ dinle() }, 500)
+                              return
+                          }
                           status.text = "Dokun ve konuş"
-                          if (surekli) handler.postDelayed({ dinle() }, 700) else devam = null
+                          if (surekli) handler.postDelayed({ dinle() }, 700) else {
+                              devam = null
+                              devamDeneme = 0
+                          }
                       }
                       override fun onResults(res: Bundle?) {
                           val text = res?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+                          devamDeneme = 0
                           val d = devam
                           devam = null
                           val cevap = try {
-                              val kucuk = text.lowercase(tr)
+                              val kucuk = text.lowercase(tr).replace('’', '\'').trim()
                               if (d != null) {
-                                  if ("vazgeç" in kucuk || "iptal" in kucuk) "Tamam, iptal ettim." else d(text)
+                                  if (iptalMi(kucuk)) "Tamam, iptal ettim." else d(text)
                               } else isle(text)
-                          } catch (e: Exception) {
+                          } catch (_: Exception) {
                               "Bir şeyler ters gitti, tekrar dener misin?"
                           }
                           result.text = "“$text”\n\n$cevap"
@@ -372,6 +573,8 @@ jobs:
                   val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
+                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
                   r.startListening(i)
               }
 
@@ -410,13 +613,14 @@ jobs:
                   val k = Calendar.getInstance()
                   val h = k.get(Calendar.HOUR_OF_DAY)
                   val m = k.get(Calendar.MINUTE)
-                  val s = when {
-                      m == 0 -> "tam $h"
-                      m == 30 -> "$h buçuk"
-                      m < 10 -> "$h sıfır $m"
-                      else -> "$h $m"
-                  }
-                  return "Saat şu an $s."
+                  return "Saat şu an ${saatFormatla(h, m)}."
+              }
+
+              private fun saatFormatla(h: Int, m: Int): String = when {
+                  m == 0 -> "tam $h"
+                  m == 30 -> "$h buçuk"
+                  m < 10 -> "$h sıfır $m"
+                  else -> "$h $m"
               }
 
               private fun yukari(k: List<String>): Boolean = k.any {
@@ -429,10 +633,36 @@ jobs:
                       it == "kapa" || it.startsWith("alçalt")
               }
 
+              private fun trNorm(s: String): String = s.lowercase(tr)
+                  .replace('ğ', 'g').replace('ü', 'u').replace('ş', 's')
+                  .replace('ı', 'i').replace('ö', 'o').replace('ç', 'c')
+                  .replace('â', 'a').replace('î', 'i').replace('û', 'u')
+
+              private fun yaziyaSayiCevir(s: String): String {
+                  val eslesmeler = listOf(
+                      "sıfır" to "0", "bir" to "1", "iki" to "2", "üç" to "3", "dört" to "4",
+                      "dörd" to "4", "beş" to "5", "altı" to "6", "yedi" to "7", "sekiz" to "8",
+                      "dokuz" to "9", "on" to "10", "on bir" to "11", "on iki" to "12",
+                      "on üç" to "13", "on dört" to "14", "on beş" to "15", "yirmi" to "20",
+                      "otuz" to "30", "kırk" to "40", "elli" to "50"
+                  )
+                  var r = s
+                  for ((k, v) in eslesmeler.sortedByDescending { it.first.length }) {
+                      r = r.replace(Regex("(^|\\s)$k(?=\\s|'|$)"), "$1$v")
+                  }
+                  return r
+              }
+
+              private fun whatsappVarMi(q: String): Boolean {
+                  val n = trNorm(q)
+                  return listOf("whatsapp", "vatsap", "whatsap", "watsap", "wp'den", "wp'ten", "wp den", "wp ten").any { it in n } ||
+                      n.split(" ").any { it == "wp" || it == "wapp" }
+              }
+
               // ---------- KOMUTLAR ----------
               private fun isle(text: String): String {
-                  val q = text.lowercase(tr).replace('’', '\'').trim()
-                  val kelimeler = q.split(" ").filter { it.isNotEmpty() }
+                  val q = text.lowercase(tr).replace('’', '\'').replace('“', '"').replace('”', '"').trim()
+                  val kelimeler = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
                   val son = kelimeler.lastOrNull() ?: ""
                   val acFiil = kelimeler.any { it == "aç" || it == "açar" || it.startsWith("etkinleştir") || it == "aktif" }
                   val kapatFiil = kelimeler.any { it.startsWith("kapa") || it == "söndür" || it.startsWith("devre") }
@@ -448,14 +678,62 @@ jobs:
                       finishAffinity()
                       return ""
                   }
+                  if ("otomatik gönder" in q || "whatsapp izin" in q || "erişilebilirlik aç" in q) {
+                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                      return "Erişilebilirlik ayarlarını açtım. Sesli Asistan Otomatik Gönderme servisini açarsan WhatsApp mesajlarını senin yerine gönder tuşuna basıp gönderebilirim."
+                  }
                   if ("neler yapabilirsin" in q || "yardım" in q || "komutlar" in q) {
-                      return "Uygulama açma, arama ve mesaj, alarm ve sayaç, Bluetooth ve Wi-Fi, parlaklık ve ses, müzik kontrolü, not alma, hesap makinesi, hava durumu, navigasyon ve daha fazlası. Hangisini deneyelim?"
+                      return "WhatsApp veya SMS ile mesaj ve konum gönderme, etiketli ve günlü alarm kurma, sayaç ve hatırlatma, günlük özet, hava durumu, dolar ve euro kuru, alışveriş listesi, notlar, arama, uygulama açma, Bluetooth, Wi-Fi, parlaklık, ses, müzik kontrolü ve yol tarifi yapabilirim."
+                  }
+
+                  // günlük özet / brifing
+                  if ("günlük özet" in q || "sabah özeti" in q || "günü özetle" in q || "brifing" in q || "özet geç" in q) {
+                      return gunlukOzet()
+                  }
+
+                  // MESAJ & WHATSAPP (alarm/not gibi komutlardan ÖNCE kontrol edilir!)
+                  val mesajFiil = kelimeler.any {
+                      it in listOf(
+                          "gönder", "göndersene", "gönderir", "gönderebilir", "at", "atsana", "atabilir",
+                          "yaz", "yazsana", "yazar", "yazabilir", "yolla", "yollasana", "yollayabilir", "ilet"
+                      )
+                  }
+                  val waVar = whatsappVarMi(q)
+                  val mesajKelimeVar = kelimeler.any { it.startsWith("mesaj") || it == "sms" }
+                  val sonMesajTekrar = ("son mesaj" in q || "aynı mesaj" in q) && ("tekrar" in q || "yeniden" in q || mesajFiil)
+                  if (sonMesajTekrar) {
+                      val sm = sonMesaj ?: return "Henüz gönderdiğim bir mesaj yok."
+                      val metin = sonMesajMetni ?: return "Son mesajın metni kayıtlı değil."
+                      devam = { onay ->
+                          if (iptalMi(onay)) "Tamam, vazgeçtim."
+                          else if (evetMi(onay)) mesajGonder(sm.first, sm.second, metin, sm.third)
+                          else "Tamam, göndermedim."
+                      }
+                      return "“$metin” mesajını ${sm.second} kişisine tekrar göndereyim mi?"
+                  }
+                  if ((mesajKelimeVar || waVar) && (mesajFiil || "konumumu" in q || "konum" in q)) {
+                      return mesajBaslat(kelimeler, q, waVar)
+                  }
+                  if (waVar && ("diye" in kelimeler || "mesaj" in q) && !ayarVar && !acFiil) {
+                      return mesajBaslat(kelimeler, q, true)
+                  }
+                  if (("mail" in q || "e-posta" in q || "eposta" in q) && mesajFiil) {
+                      startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
+                      return "E-posta yazma ekranını açtım."
+                  }
+
+                  // döviz kuru
+                  if (("dolar" in q || "euro" in q || "avro" in q || "sterlin" in q) &&
+                      ("kaç" in q || "ne kadar" in q || "kur" in q || "kuru" in q || "lira" in q || "tl" in q)
+                  ) {
+                      return dovizKuru(q)
                   }
 
                   // arama kontrolü
                   if (("arama" in q || "çağrı" in q) && kelimeler.any { it.startsWith("kapa") || it == "bitir" || it.startsWith("sonlandır") || it.startsWith("reddet") }) {
                       if (Build.VERSION.SDK_INT >= 28 && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED) {
                           val tm = getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+                          @Suppress("DEPRECATION")
                           tm.endCall()
                           return "Aramayı kapattım."
                       }
@@ -464,6 +742,7 @@ jobs:
                   if (kelimeler.any { it.startsWith("cevapla") } || "aramayı kabul" in q || "aramayı aç" in q) {
                       if (Build.VERSION.SDK_INT >= 26 && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED) {
                           val tm = getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+                          @Suppress("DEPRECATION")
                           tm.acceptRingingCall()
                           return "Aramayı açtım."
                       }
@@ -471,12 +750,13 @@ jobs:
                   }
                   if (kelimeler.any { it.startsWith("hoparlör") }) {
                       val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      @Suppress("DEPRECATION")
                       am.isSpeakerphoneOn = !kapatFiil
                       return if (kapatFiil) "Hoparlörü kapattım." else "Hoparlörü açtım."
                   }
 
                   // fener
-                  if ("fener" in q) return fener(!kapatFiil)
+                  if ("fener" in q || "el feneri" in q) return fener(!kapatFiil)
 
                   // Bluetooth / Wi-Fi aç kapat
                   val bt = "bluetooth" in q || "blutut" in q
@@ -488,7 +768,9 @@ jobs:
                   // parlaklık
                   if ("parlaklık" in q && !ayarVar) return parlaklik(q, kelimeler)
 
-                  // sessiz modlar
+                  // sessiz modlar & rahatsız etme
+                  if ("rahatsız etme" in q && kapatFiil) return zilAyarla(AudioManager.RINGER_MODE_NORMAL, "Normal")
+                  if ("rahatsız etme" in q && acFiil) return zilAyarla(AudioManager.RINGER_MODE_SILENT, "Rahatsız etme")
                   if ("sessize" in q || "sessiz mod" in q || "sessiz yap" in q) return zilAyarla(AudioManager.RINGER_MODE_SILENT, "Sessiz")
                   if ("titreşim" in q) return zilAyarla(AudioManager.RINGER_MODE_VIBRATE, "Titreşim")
                   if ("sesli mod" in q || "normal mod" in q || "zil sesini aç" in q) return zilAyarla(AudioManager.RINGER_MODE_NORMAL, "Normal")
@@ -542,62 +824,43 @@ jobs:
                       }
                   }
 
-                  // sayaç / hatırlatma
-                  if ("sayaç" in q || "zamanlayıcı" in q || "geri sayım" in q) {
-                      val n = Regex("\\d+").find(q)?.value?.toIntOrNull() ?: return "Kaç dakikalık olsun?"
-                      val sn = if ("saniye" in q) n else n * 60
-                      val i = Intent(AlarmClock.ACTION_SET_TIMER)
-                      i.putExtra(AlarmClock.EXTRA_LENGTH, sn)
-                      i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                      startActivity(i)
-                      val metin = if ("saniye" in q) "$n saniyelik" else "$n dakikalık"
-                      return "Tamamdır, $metin sayaç başladı."
-                  }
-                  if (kelimeler.any { it.startsWith("hatırlat") }) {
-                      val n = Regex("\\d+").find(q)?.value?.toIntOrNull() ?: return "Kaç dakika sonra hatırlatayım?"
-                      val sn = when {
-                          "saat" in q -> n * 3600
-                          "saniye" in q -> n
-                          else -> n * 60
+                  // kronometre
+                  if ("kronometre" in q) {
+                      return try {
+                          startActivity(Intent(AlarmClock.ACTION_SHOW_TIMERS))
+                          "Kronometre ve zamanlayıcı ekranını açtım."
+                      } catch (_: Exception) {
+                          "Kronometreyi açamadım."
                       }
-                      val not = temizle(q, n.toString(), "hatırlatır mısın", "hatırlatsana", "hatırlat", "dakika", "saat", "saniye", "sonra", "beni", "bana", "şunu")
-                      val i = Intent(AlarmClock.ACTION_SET_TIMER)
-                      i.putExtra(AlarmClock.EXTRA_LENGTH, sn)
-                      i.putExtra(AlarmClock.EXTRA_MESSAGE, if (not.isEmpty()) "Hatırlatma" else not)
-                      i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                      startActivity(i)
-                      return "Tamamdır, hatırlatacağım."
                   }
 
-                  // alarm
-                  if ("alarm" in q) {
-                      if ("göster" in q || "listele" in q || "alarmlarım" in q || "sil" in q || "iptal" in q) {
-                          startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                          return "Alarm listeni açtım."
-                      }
-                      var h: Int
-                      var m: Int
-                      val eslesme = Regex("(\\d{1,2})\\D+(\\d{1,2})").find(q)
-                      if (eslesme != null) {
-                          h = eslesme.groupValues[1].toInt()
-                          m = eslesme.groupValues[2].toInt()
-                      } else {
-                          h = Regex("\\d{1,2}").find(q)?.value?.toIntOrNull()
-                              ?: return "Alarmı saat kaça kurayım?"
-                          m = if ("buçuk" in q) 30 else 0
-                      }
-                      if (("akşam" in q || "öğleden sonra" in q || "gece" in q) && h < 12) h += 12
-                      if (h > 23 || m > 59) return "Saati tam anlayamadım, bir daha söyler misin?"
-                      val i = Intent(AlarmClock.ACTION_SET_ALARM)
-                      i.putExtra(AlarmClock.EXTRA_HOUR, h)
-                      i.putExtra(AlarmClock.EXTRA_MINUTES, m)
-                      i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                      startActivity(i)
-                      val s = if (m == 0) "$h" else "$h $m"
-                      return "Tamamdır, alarmı saat $s için kurdum."
+                  // sayaç / hatırlatma
+                  if ("sayaç" in q || "zamanlayıcı" in q || "geri sayım" in q) {
+                      return sayacKur(q)
+                  }
+                  if (kelimeler.any { it.startsWith("hatırlat") }) {
+                      return hatirlatmaKur(q)
+                  }
+
+                  // gelişmiş alarm (etiket, gün, göreceli süre, yazılı saatler)
+                  if ("alarm" in q || "uyandır" in q) {
+                      return alarmKur(q)
+                  }
+
+                  // alışveriş listesi
+                  if ("alışveriş" in q || "market liste" in q) {
+                      return alisverisIsle(q)
                   }
 
                   // notlar
+                  if ("son notu sil" in q || "son notumu sil" in q) {
+                      val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
+                      val satirlar = (sp.getString("notlar", "") ?: "").lines().filter { it.isNotBlank() }
+                      if (satirlar.isEmpty()) return "Silinecek notun yok."
+                      val silinen = satirlar.last()
+                      sp.edit().putString("notlar", satirlar.dropLast(1).joinToString("\n")).apply()
+                      return "Son notunu sildim: $silinen."
+                  }
                   if ("notları sil" in q || "notları temizle" in q || "notlarımı sil" in q) {
                       getSharedPreferences("asistan", Context.MODE_PRIVATE).edit().remove("notlar").apply()
                       return "Bütün notlarını sildim."
@@ -608,21 +871,19 @@ jobs:
                   }
                   if (q.startsWith("not al") || "not et" in q || q.startsWith("not yaz") || "not defterine" in q) {
                       val n = temizle(q, "not defterine", "not al", "not et", "not yaz", "şunu", "bunu")
-                      if (n.isEmpty()) return "Ne not alayım?"
+                      if (n.isEmpty()) {
+                          devam = { metin ->
+                              val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
+                              sp.edit().putString("notlar", (sp.getString("notlar", "") ?: "") + "\n" + metin).apply()
+                              "Tamam, not aldım: $metin."
+                          }
+                          return "Ne not alayım?"
+                      }
                       val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
                       sp.edit().putString("notlar", (sp.getString("notlar", "") ?: "") + "\n" + n).apply()
                       return "Tamam, not aldım: $n."
                   }
 
-                  // mesaj
-                  val mesajFiil = kelimeler.any { it in listOf("gönder", "at", "yaz", "yolla", "atsana", "gönderir", "yazar") }
-                  if ((kelimeler.any { it.startsWith("mesaj") } || "sms" in kelimeler) && mesajFiil) {
-                      return mesajBaslat(kelimeler, q)
-                  }
-                  if (("mail" in q || "e-posta" in q || "eposta" in q) && mesajFiil) {
-                      startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
-                      return "E-posta yazma ekranını açtım."
-                  }
                   if ("takvim" in q && ("ekle" in q || "oluştur" in q || "etkinlik" in q)) {
                       val baslik = temizle(q, "takvime", "takvim", "etkinlik", "ekle", "oluştur", "bir")
                       val i = Intent(Intent.ACTION_INSERT)
@@ -658,7 +919,7 @@ jobs:
                       if (yer.isEmpty()) return "Nereye gidelim?"
                       try {
                           startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(yer))))
-                      } catch (e: Exception) {
+                      } catch (_: Exception) {
                           startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(yer))))
                       }
                       return "Tamam, $yer için yol tarifini açıyorum."
@@ -694,16 +955,7 @@ jobs:
 
                   // telefon durumu
                   if ((kelimeler.any { it.startsWith("pil") } || "şarj" in q || "batarya" in q) && !ayarVar) {
-                      val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-                      val p = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                      val bi = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-                      val st = bi?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-                      val sarj = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
-                      return when {
-                          sarj -> "Pilin yüzde $p ve şarj oluyor."
-                          p < 20 -> "Pilin yüzde $p. Şarja takmayı unutma."
-                          else -> "Pilin yüzde $p."
-                      }
+                      return pilMetni()
                   }
                   if ("depolama" in q && ("boş" in q || "kaç" in q || "ne kadar" in q) && !ayarVar) {
                       val st = StatFs(Environment.getDataDirectory().path)
@@ -719,15 +971,7 @@ jobs:
                       return "Belleğin ${"%.1f".format(tr, top)} gigabaytından ${"%.1f".format(tr, bos)} gigabaytı boş."
                   }
                   if ("internet var mı" in q || "bağlantı var mı" in q || "internete bağlı" in q) {
-                      val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                      val n = cm.activeNetwork
-                      val cap = if (n != null) cm.getNetworkCapabilities(n) else null
-                      return when {
-                          cap == null -> "İnternet bağlantısı görünmüyor."
-                          cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi ile internete bağlısın."
-                          cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobil veriyle internete bağlısın."
-                          else -> "İnternet bağlantın var."
-                      }
+                      return internetMetni()
                   }
                   if ("telefon modeli" in q || "android sürümü" in q || "hangi telefon" in q) {
                       return "Telefonun ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} sürümü çalışıyor."
@@ -746,6 +990,19 @@ jobs:
                       if (t.isEmpty()) return "Ne arayayım?"
                       git("https://www.youtube.com/results?search_query=" + Uri.encode(t))
                       return sec("Tamam, YouTube'da $t için bakıyorum.", "Hemen YouTube'da $t arıyorum.")
+                  }
+                  if ("spotify" in q && (aramaSonu || kelimeler.any { it.startsWith("çal") } || acFiil)) {
+                      val t = temizle(q, "spotify'da", "spotify da", "spotifyda", "spotify", "araştır", "ara", "çal", "aç")
+                      if (t.isNotEmpty()) {
+                          try {
+                              val i = Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:" + Uri.encode(t)))
+                              startActivity(i)
+                              return "Spotify'da $t arıyorum."
+                          } catch (_: Exception) {
+                              git("https://open.spotify.com/search/" + Uri.encode(t))
+                              return "Spotify'da $t açıyorum."
+                          }
+                      }
                   }
                   if (kelimeler.any { it.startsWith("çal") }) {
                       val t = temizle(q, "çalsana", "çalar mısın", "çal", "şarkısını", "şarkıyı", "şarkı", "müzik", "bir", "bana", "lütfen")
@@ -818,6 +1075,311 @@ jobs:
                   )
               }
 
+              // ---------- ALARM, SAYAÇ, HATIRLATMA ----------
+              private fun sayacKur(qRaw: String): String {
+                  val q = yaziyaSayiCevir(qRaw)
+                  val n = Regex("\\d+").find(q)?.value?.toIntOrNull()
+                  if (n == null) {
+                      devam = { cevap ->
+                          val c = yaziyaSayiCevir(cevap.lowercase(tr))
+                          val m = Regex("\\d+").find(c)?.value?.toIntOrNull()
+                              ?: return@devam "Süreyi anlayamadım."
+                          val sn = when {
+                              "saat" in c -> m * 3600
+                              "saniye" in c -> m
+                              else -> m * 60
+                          }
+                          sayacBaslat(sn, "Sayaç")
+                      }
+                      return "Kaç dakikalık sayaç kurayım?"
+                  }
+                  val sn = when {
+                      "saat" in q -> n * 3600
+                      "saniye" in q -> n
+                      else -> n * 60
+                  }
+                  val etiket = temizle(
+                      q, n.toString(), "sayaç", "sayacı", "zamanlayıcı", "geri sayım",
+                      "kur", "başlat", "koy", "dakikalık", "dakika", "saniyelik", "saniye", "saatlik", "saat", "için"
+                  )
+                  return sayacBaslat(sn, if (etiket.isEmpty()) "Sayaç" else etiket.replaceFirstChar { it.titlecase(tr) })
+              }
+
+              private fun sayacBaslat(sn: Int, etiket: String): String {
+                  val i = Intent(AlarmClock.ACTION_SET_TIMER)
+                  i.putExtra(AlarmClock.EXTRA_LENGTH, sn)
+                  i.putExtra(AlarmClock.EXTRA_MESSAGE, etiket)
+                  i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                  startActivity(i)
+                  val sureMetni = when {
+                      sn % 3600 == 0 -> "${sn / 3600} saatlik"
+                      sn % 60 == 0 -> "${sn / 60} dakikalık"
+                      else -> "$sn saniyelik"
+                  }
+                  return if (etiket == "Sayaç") "Tamamdır, $sureMetni sayaç başladı."
+                  else "Tamamdır, $etiket için $sureMetni sayaç başladı."
+              }
+
+              private fun hatirlatmaKur(qRaw: String): String {
+                  val q = yaziyaSayiCevir(qRaw)
+                  val n = Regex("\\d+").find(q)?.value?.toIntOrNull()
+                  if (n == null) return "Kaç dakika sonra hatırlatayım?"
+                  val sn = when {
+                      "saat" in q -> n * 3600
+                      "saniye" in q -> n
+                      else -> n * 60
+                  }
+                  val not = temizle(
+                      q, n.toString(), "hatırlatır mısın", "hatırlatsana", "hatırlat",
+                      "dakika", "saat", "saniye", "sonra", "beni", "bana", "şunu", "lütfen"
+                  )
+                  return sayacBaslat(sn, if (not.isEmpty()) "Hatırlatma" else not.replaceFirstChar { it.titlecase(tr) })
+              }
+
+              private fun alarmKur(qRaw: String): String {
+                  val q = yaziyaSayiCevir(qRaw)
+                  if ("göster" in q || "listele" in q || "alarmlarım" in q || "sil" in q || "iptal" in q) {
+                      startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                      return "Alarm listeni açtım."
+                  }
+
+                  // "10 dakika sonraya çay alarmı kur" gibi göreceli alarmlar
+                  val goreceli = Regex("(\\d+)\\s*(dakika|dk|saat|saniye)\\s*(sonra|sonraya)").find(q)
+                  if (goreceli != null) {
+                      val n = goreceli.groupValues[1].toInt()
+                      val birim = goreceli.groupValues[2]
+                      val sn = when {
+                          birim.startsWith("saat") -> n * 3600
+                          birim.startsWith("saniye") -> n
+                          else -> n * 60
+                      }
+                      val etiket = temizle(
+                          q.replace(goreceli.value, " "),
+                          "alarm", "alarmı", "kur", "koy", "beni", "uyandır", "için", "lütfen", "diye", "saat"
+                      )
+                      return sayacBaslat(sn, if (etiket.isEmpty()) "Alarm" else etiket.replaceFirstChar { it.titlecase(tr) })
+                  }
+
+                  // Gün seçimi (hafta içi, hafta sonu, pazartesi...)
+                  val gunler = ArrayList<Int>()
+                  when {
+                      "hafta içi" in q || "iş günleri" in q -> gunler.addAll(
+                          listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY)
+                      )
+                      "hafta sonu" in q -> gunler.addAll(listOf(Calendar.SATURDAY, Calendar.SUNDAY))
+                      "her gün" in q -> gunler.addAll(
+                          listOf(
+                              Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY,
+                              Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY
+                          )
+                      )
+                      else -> {
+                          val gunMap = mapOf(
+                              "pazartesi" to Calendar.MONDAY,
+                              "salı" to Calendar.TUESDAY,
+                              "çarşamba" to Calendar.WEDNESDAY,
+                              "perşembe" to Calendar.THURSDAY,
+                              "cuma" to Calendar.FRIDAY,
+                              "cumartesi" to Calendar.SATURDAY,
+                              "pazar" to Calendar.SUNDAY
+                          )
+                          for ((ad, kod) in gunMap) {
+                              if (ad in q) gunler.add(kod)
+                          }
+                      }
+                  }
+
+                  var h: Int? = null
+                  var m = 0
+                  val ikiSayi = Regex("(\\d{1,2})\\s*[:.,]\\s*(\\d{1,2})").find(q)
+                      ?: Regex("(\\d{1,2})\\s+(\\d{2})\\b").find(q)
+                  if (ikiSayi != null) {
+                      h = ikiSayi.groupValues[1].toIntOrNull()
+                      m = ikiSayi.groupValues[2].toIntOrNull() ?: 0
+                  } else {
+                      val tek = Regex("\\d{1,2}").find(q)?.value?.toIntOrNull()
+                      if (tek != null) {
+                          h = tek
+                          m = when {
+                              "buçuk" in q || "buçuğa" in q || "buçukta" in q -> 30
+                              "çeyrek geç" in q -> 15
+                              "çeyrek kal" in q -> {
+                                  h = (tek + 23) % 24
+                                  45
+                              }
+                              else -> 0
+                          }
+                      }
+                  }
+
+                  if (h == null) {
+                      val etiket = alarmEtiketiCikar(q)
+                      devam = { cevap ->
+                          val ek = if (etiket.isNotEmpty()) "$etiket için " else ""
+                          alarmKur("$ek$cevap alarm kur")
+                      }
+                      return if (etiket.isEmpty()) "Alarmı saat kaça kurayım?" else "$etiket için alarmı saat kaça kurayım?"
+                  }
+
+                  var saat = h
+                  if (("akşam" in q || "öğleden sonra" in q || "gece" in q) && saat in 1..11) {
+                      saat += 12
+                  }
+                  if (saat > 23 || m > 59) return "Saati tam anlayamadım, bir daha söyler misin?"
+
+                  val etiket = alarmEtiketiCikar(q)
+                  val i = Intent(AlarmClock.ACTION_SET_ALARM)
+                  i.putExtra(AlarmClock.EXTRA_HOUR, saat)
+                  i.putExtra(AlarmClock.EXTRA_MINUTES, m)
+                  if (etiket.isNotEmpty()) {
+                      i.putExtra(AlarmClock.EXTRA_MESSAGE, etiket.replaceFirstChar { it.titlecase(tr) })
+                  }
+                  if (gunler.isNotEmpty()) {
+                      i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, gunler)
+                  }
+                  i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                  startActivity(i)
+
+                  val zamanStr = saatFormatla(saat, m)
+                  val etiketEk = if (etiket.isNotEmpty()) " (${etiket.replaceFirstChar { it.titlecase(tr) }})" else ""
+                  return "Tamamdır, alarmı saat $zamanStr için kurdum$etiketEk."
+              }
+
+              private fun alarmEtiketiCikar(q: String): String {
+                  var s = q
+                      .replace(Regex("\\d{1,2}\\s*[:.,]\\s*\\d{1,2}"), " ")
+                      .replace(Regex("\\d{1,2}['’]?(ya|ye|a|e|da|de|ta|te)?"), " ")
+                      .replace(
+                          Regex("\\b(alarmı|alarm|kurar|kur|koy|beni|uyandır|saat|sabah|akşam|gece|öğleden|sonra|yarın|bugün|buçuk|buçuğa|buçukta|çeyrek|geçe|kala|için|diye|lütfen|hafta|içi|sonu|her|gün|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)\\b"),
+                          " "
+                      )
+                      .replace(Regex("\\s+"), " ")
+                      .trim()
+                  // Tek harflik artıkları temizle
+                  s = s.split(" ").filter { it.length > 1 }.joinToString(" ")
+                  return s
+              }
+
+              // ---------- ALIŞVERİŞ LİSTESİ ----------
+              private fun alisverisIsle(q: String): String {
+                  val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
+                  if ("temizle" in q || "sil" in q || "boşalt" in q) {
+                      sp.edit().remove("alisveris").apply()
+                      return "Alışveriş listeni temizledim."
+                  }
+                  if ("oku" in q || "söyle" in q || "ne var" in q || "göster" in q || q == "alışveriş listem") {
+                      val liste = sp.getString("alisveris", "") ?: ""
+                      return if (liste.isBlank()) "Alışveriş listen şu an boş."
+                      else "Alışveriş listende şunlar var: " + liste.trim().replace("\n", ", ") + "."
+                  }
+                  val urun = temizle(
+                      q, "alışveriş listesine", "alışveriş listeme", "alışveriş listesi",
+                      "market listesine", "market listeme", "ekle", "yaz", "koy", "alacağım", "lütfen"
+                  )
+                  if (urun.isEmpty()) {
+                      devam = { cevap ->
+                          val eski = sp.getString("alisveris", "") ?: ""
+                          sp.edit().putString("alisveris", (eski + "\n" + cevap.trim()).trim()).apply()
+                          "Alışveriş listene $cevap ekledim."
+                      }
+                      return "Alışveriş listene ne ekleyeyim?"
+                  }
+                  val eski = sp.getString("alisveris", "") ?: ""
+                  sp.edit().putString("alisveris", (eski + "\n" + urun).trim()).apply()
+                  return "Alışveriş listene $urun ekledim."
+              }
+
+              // ---------- GÜNLÜK ÖZET & DÖVİZ ----------
+              private fun pilMetni(): String {
+                  val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+                  val p = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                  val bi = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                  val st = bi?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+                  val sarj = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+                  return when {
+                      sarj -> "Pilin yüzde $p ve şarj oluyor."
+                      p < 20 -> "Pilin yüzde $p. Şarja takmayı unutma."
+                      else -> "Pilin yüzde $p."
+                  }
+              }
+
+              private fun internetMetni(): String {
+                  val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                  val n = cm.activeNetwork
+                  val cap = if (n != null) cm.getNetworkCapabilities(n) else null
+                  return when {
+                      cap == null -> "İnternet bağlantısı görünmüyor."
+                      cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi ile internete bağlısın."
+                      cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobil veriyle internete bağlısın."
+                      else -> "İnternet bağlantın var."
+                  }
+              }
+
+              private fun gunlukOzet(): String {
+                  val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
+                  val notSayisi = (sp.getString("notlar", "") ?: "").lines().count { it.isNotBlank() }
+                  val alisverisSayisi = (sp.getString("alisveris", "") ?: "").lines().count { it.isNotBlank() }
+                  val tarih = SimpleDateFormat("d MMMM EEEE", tr).format(Date())
+                  val temel = "Bugün $tarih. ${saatSoyle()} ${pilMetni()} ${internetMetni()}" +
+                      " Kayıtlı $notSayisi notun ve alışveriş listende $alisverisSayisi madde var."
+
+                  bekliyor = true
+                  Thread {
+                      var hava = ""
+                      try {
+                          val c = URL("https://wttr.in/?format=%l:+%C+%t&lang=tr").openConnection() as HttpURLConnection
+                          c.connectTimeout = 5000
+                          c.readTimeout = 5000
+                          c.setRequestProperty("User-Agent", "curl/8.0")
+                          val raw = c.inputStream.bufferedReader().use { it.readText() }.trim()
+                          hava = " Hava durumu: " + raw.replace("°C", " derece").replace("+", "").replace("-", "eksi ") + "."
+                      } catch (_: Exception) {
+                      }
+                      val ozet = temel + hava
+                      runOnUiThread {
+                          bekliyor = false
+                          result.text = ozet
+                          konus(ozet)
+                      }
+                  }.start()
+                  return ""
+              }
+
+              private fun dovizKuru(q: String): String {
+                  val kod = when {
+                      "euro" in q || "avro" in q -> "EUR"
+                      "sterlin" in q -> "GBP"
+                      else -> "USD"
+                  }
+                  val ad = when (kod) {
+                      "EUR" -> "euro"
+                      "GBP" -> "sterlin"
+                      else -> "dolar"
+                  }
+                  val miktar = Regex("\\d+([.,]\\d+)?").find(q)?.value?.replace(",", ".")?.toDoubleOrNull() ?: 1.0
+                  bekliyor = true
+                  Thread {
+                      val s = try {
+                          val c = URL("https://open.er-api.com/v6/latest/$kod").openConnection() as HttpURLConnection
+                          c.connectTimeout = 6000
+                          c.readTimeout = 6000
+                          val raw = c.inputStream.bufferedReader().use { it.readText() }
+                          val tryRate = JSONObject(raw).getJSONObject("rates").getDouble("TRY")
+                          val toplam = tryRate * miktar
+                          if (miktar == 1.0) "1 $ad şu an ${"%.2f".format(tr, tryRate)} lira."
+                          else "${sayiYaz(miktar)} $ad yaklaşık ${"%.2f".format(tr, toplam)} lira."
+                      } catch (_: Exception) {
+                          "Döviz kuruna şu an ulaşamadım, internet bağlantını kontrol eder misin?"
+                      }
+                      runOnUiThread {
+                          bekliyor = false
+                          result.text = s
+                          konus(s)
+                      }
+                  }.start()
+                  return ""
+              }
+
               // ---------- YARDIMCILAR ----------
               private fun temizle(q: String, vararg silinecek: String): String {
                   var s = q
@@ -843,7 +1405,7 @@ jobs:
                       } ?: return "Bu telefonda fener görünmüyor."
                       cm.setTorchMode(id, ac)
                       if (ac) sec("Tamamdır, fener yandı.", "Feneri açtım.") else sec("Fener söndü.", "Feneri kapattım.")
-                  } catch (e: Exception) {
+                  } catch (_: Exception) {
                       "Feneri çalıştıramadım."
                   }
               }
@@ -853,6 +1415,7 @@ jobs:
                   return try {
                       if (ac && ad.isEnabled) return "Bluetooth zaten açık."
                       if (!ac && !ad.isEnabled) return "Bluetooth zaten kapalı."
+                      @Suppress("DEPRECATION")
                       val ok = if (ac) ad.enable() else ad.disable()
                       if (ok) {
                           if (ac) "Tamamdır, Bluetooth açılıyor." else "Bluetooth kapatılıyor."
@@ -860,7 +1423,7 @@ jobs:
                           startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
                           "Telefon doğrudan izin vermedi, Bluetooth ayarlarını açtım."
                       }
-                  } catch (e: Exception) {
+                  } catch (_: Exception) {
                       startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
                       "Telefon doğrudan izin vermedi, Bluetooth ayarlarını açtım."
                   }
@@ -871,6 +1434,7 @@ jobs:
                   return try {
                       if (ac && wm.isWifiEnabled) return "Wi-Fi zaten açık."
                       if (!ac && !wm.isWifiEnabled) return "Wi-Fi zaten kapalı."
+                      @Suppress("DEPRECATION")
                       val ok = wm.setWifiEnabled(ac)
                       if (ok) {
                           if (ac) "Tamamdır, Wi-Fi açılıyor." else "Wi-Fi kapatılıyor."
@@ -878,7 +1442,7 @@ jobs:
                           startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
                           "Telefon doğrudan izin vermedi, Wi-Fi ayarlarını açtım."
                       }
-                  } catch (e: Exception) {
+                  } catch (_: Exception) {
                       startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
                       "Telefon doğrudan izin vermedi, Wi-Fi ayarlarını açtım."
                   }
@@ -915,15 +1479,17 @@ jobs:
                   return try {
                       am.ringerMode = mod
                       "$ad mod açıldı."
-                  } catch (e: SecurityException) {
+                  } catch (_: SecurityException) {
                       startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                       "Bunun için rahatsız etme erişimi gerekiyor. Ayar ekranını açtım, bana izin verip tekrar söyle."
                   }
               }
 
-              private fun konumum(): String {
-                  if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                      return "Konum iznim yok."
+              private fun sonKonum(): Location? {
+                  if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+                      checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                  ) {
+                      return null
                   }
                   val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
                   var l: Location? = null
@@ -932,10 +1498,14 @@ jobs:
                           val x = lm.getLastKnownLocation(p)
                           val cur = l
                           if (x != null && (cur == null || x.time > cur.time)) l = x
-                      } catch (e: Exception) {
+                      } catch (_: Exception) {
                       }
                   }
-                  val k = l ?: return "Konumunu alamadım. Konum servisinin açık olduğundan emin ol."
+                  return l
+              }
+
+              private fun konumum(): String {
+                  val k = sonKonum() ?: return "Konumunu alamadım. Konum izninin ve konum servisinin açık olduğundan emin ol."
                   git("geo:${k.latitude},${k.longitude}?q=${k.latitude},${k.longitude}")
                   return "Konumunu haritada açtım."
               }
@@ -943,16 +1513,15 @@ jobs:
               private fun havaDurumu(): String {
                   bekliyor = true
                   Thread {
-                      var s = ""
-                      try {
-                          val c = java.net.URL("https://wttr.in/?format=%l:+%C+%t&lang=tr").openConnection() as java.net.HttpURLConnection
+                      val s = try {
+                          val c = URL("https://wttr.in/?format=%l:+%C+%t&lang=tr").openConnection() as HttpURLConnection
                           c.connectTimeout = 8000
                           c.readTimeout = 8000
                           c.setRequestProperty("User-Agent", "curl/8.0")
                           val raw = c.inputStream.bufferedReader().use { it.readText() }.trim()
-                          s = raw.replace("°C", " derece").replace("+", "").replace("-", "eksi ") + "."
-                      } catch (e: Exception) {
-                          s = "Hava durumuna ulaşamadım, internet bağlantını kontrol eder misin?"
+                          raw.replace("°C", " derece").replace("+", "").replace("-", "eksi ") + "."
+                      } catch (_: Exception) {
+                          "Hava durumuna ulaşamadım, internet bağlantını kontrol eder misin?"
                       }
                       runOnUiThread {
                           bekliyor = false
@@ -1009,17 +1578,45 @@ jobs:
                   else "%.4f".format(tr, r).trimEnd('0').trimEnd(',')
               }
 
-              // ---------- REHBER, MESAJ, UYGULAMA ----------
-              private fun adayIsimler(isim: String): List<String> {
-                  val t = isim.split(" ").map { it.substringBefore("'") }.filter { it.isNotEmpty() }.toMutableList()
-                  if (t.size > 1 && t.last().length == 1) t.removeAt(t.size - 1)
-                  val ad = t.joinToString(" ")
-                  return listOf(ad, ad.dropLast(1), ad.dropLast(2)).filter { it.length >= 2 }.distinct()
+              // ---------- REHBER, MESAJ, WHATSAPP, UYGULAMA ----------
+              private fun ekTemizle(kelime: String): String {
+                  var s = kelime.substringBefore("'").trim()
+                  val ekler = listOf(
+                      "nın", "nin", "nun", "nün", "yla", "yle", "dan", "den", "tan", "ten",
+                      "ya", "ye", "na", "ne", "la", "le", "ın", "in", "un", "ün", "a", "e"
+                  )
+                  for (ek in ekler) {
+                      if (s.length > ek.length + 2 && s.endsWith(ek)) {
+                          return s.dropLast(ek.length)
+                      }
+                  }
+                  return s
               }
 
-              private fun rehberBul(isim: String): Pair<String, String>? {
-                  if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null
+              private fun adayIsimler(isim: String): List<String> {
+                  val ham = isim.lowercase(tr).replace('’', '\'')
+                      .split(Regex("\\s+"))
+                      .filter { it.isNotEmpty() }
+                  if (ham.isEmpty()) return emptyList()
+                  val kesmesiz = ham.map { it.substringBefore("'") }.filter { it.isNotEmpty() }
+                  val eksiz = ham.map { ekTemizle(it) }.filter { it.isNotEmpty() }
+                  val adaylar = LinkedHashSet<String>()
+                  adaylar.add(kesmesiz.joinToString(" "))
+                  adaylar.add(eksiz.joinToString(" "))
+                  val birlesik = eksiz.joinToString(" ")
+                  if (birlesik.length > 3) adaylar.add(birlesik.dropLast(1))
+                  if (birlesik.length > 4) adaylar.add(birlesik.dropLast(2))
+                  if (kesmesiz.size > 1) {
+                      adaylar.add(kesmesiz.first())
+                      adaylar.add(ekTemizle(kesmesiz.first()))
+                  }
+                  return adaylar.filter { it.length >= 2 }.toList()
+              }
+
+              private fun rehberHepsiniBul(isim: String): List<Pair<String, String>> {
+                  if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return emptyList()
                   val aday = adayIsimler(isim)
+                  val normAday = aday.map { trNorm(it) }.distinct()
                   val liste = ArrayList<Pair<String, String>>()
                   val c = contentResolver.query(
                       ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -1031,25 +1628,43 @@ jobs:
                   )
                   if (c != null) {
                       while (c.moveToNext()) {
-                          val ad = c.getString(0)?.lowercase(tr)
-                          val no = c.getString(1)
-                          if (ad != null && no != null) liste.add(Pair(ad, no))
+                          val ad = c.getString(0)?.trim()
+                          val no = c.getString(1)?.trim()
+                          if (!ad.isNullOrEmpty() && !no.isNullOrEmpty()) liste.add(Pair(ad, no))
                       }
                       c.close()
                   }
-                  var bulunan: Pair<String, String>? = null
+
+                  // 1) Tam kelime eşleşmesi (normal + Türkçe karaktersiz)
                   for (a in aday) {
-                      bulunan = liste.firstOrNull { it.first.split(" ").contains(a) }
-                      if (bulunan != null) break
+                      val bulunanlar = liste.filter { k ->
+                          val l = k.first.lowercase(tr)
+                          l == a || l.split(Regex("\\s+")).contains(a)
+                      }.distinctBy { trNorm(it.first) }
+                      if (bulunanlar.isNotEmpty()) return bulunanlar
                   }
-                  if (bulunan == null) {
-                      for (a in aday) {
-                          bulunan = liste.firstOrNull { it.first.contains(a) }
-                          if (bulunan != null) break
-                      }
+                  for (na in normAday) {
+                      val bulunanlar = liste.filter { k ->
+                          val nl = trNorm(k.first)
+                          nl == na || nl.split(Regex("\\s+")).contains(na)
+                      }.distinctBy { trNorm(it.first) }
+                      if (bulunanlar.isNotEmpty()) return bulunanlar
                   }
-                  return bulunan
+                  // 2) İçerme eşleşmesi
+                  for (a in aday) {
+                      val bulunanlar = liste.filter { it.first.lowercase(tr).contains(a) }
+                          .distinctBy { trNorm(it.first) }
+                      if (bulunanlar.isNotEmpty()) return bulunanlar
+                  }
+                  for (na in normAday) {
+                      val bulunanlar = liste.filter { trNorm(it.first).contains(na) }
+                          .distinctBy { trNorm(it.first) }
+                      if (bulunanlar.isNotEmpty()) return bulunanlar
+                  }
+                  return emptyList()
               }
+
+              private fun rehberBul(isim: String): Pair<String, String>? = rehberHepsiniBul(isim).firstOrNull()
 
               private fun kisiAra(isim: String): String {
                   val rakam = isim.filter { it.isDigit() }
@@ -1059,8 +1674,21 @@ jobs:
                   if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                       return "Rehbere erişim iznim yok."
                   }
-                  val b = rehberBul(isim) ?: return "Rehberde $isim diye birini bulamadım."
-                  return numaraAra(b.second, b.first)
+                  val eslesmeler = rehberHepsiniBul(isim)
+                  if (eslesmeler.isEmpty()) return "Rehberde $isim diye birini bulamadım."
+                  if (eslesmeler.size > 1) {
+                      val kisa = eslesmeler.take(4)
+                      val isimler = kisa.joinToString(", ") { it.first }
+                      devam = { secim ->
+                          val sk = trNorm(secim)
+                          val secilen = kisa.firstOrNull { trNorm(it.first).contains(sk) || sk.contains(trNorm(it.first.split(" ").first())) }
+                              ?: rehberBul(secim)
+                          if (secilen != null) numaraAra(secilen.second, secilen.first)
+                          else "Hangisini kastettiğini anlayamadım."
+                      }
+                      return "Rehberde birden fazla kişi buldum: $isimler. Hangisini arayayım?"
+                  }
+                  return numaraAra(eslesmeler[0].second, eslesmeler[0].first)
               }
 
               private fun numaraAra(no: String, ad: String): String {
@@ -1074,37 +1702,127 @@ jobs:
                   return sec("Tamam, $g aranıyor.", "Hemen $g kişisini arıyorum.")
               }
 
+              private fun iptalMi(s: String): Boolean {
+                  val k = s.lowercase(tr).replace('’', '\'').trim()
+                  return listOf("hayır", "iptal", "vazgeç", "gönderme", "yollama", "atlama", "olmaz", "boş ver", "boşver").any { it in k }
+              }
+
               private fun evetMi(s: String): Boolean {
-                  val k = s.lowercase(tr)
-                  return listOf("evet", "tamam", "olur", "gönder", "yolla", "aynen", "doğru").any { it in k }
+                  val k = s.lowercase(tr).replace('’', '\'').trim()
+                  if (iptalMi(k)) return false
+                  return listOf("evet", "tamam", "olur", "gönder", "yolla", "aynen", "doğru", "onay", "tabii", "yollayabilirsin", "at").any { it in k }
               }
 
-              private fun mesajBaslat(kelimeler: List<String>, q: String): String {
-                  val wa = "whatsapp" in q
-                  val idx = kelimeler.indexOfFirst { it.startsWith("mesaj") || it == "sms" }
-                  val isim = kelimeler.take(if (idx < 0) 0 else idx)
-                      .filter { !it.startsWith("whatsapp") && it != "sms" && it != "bir" && it != "şu" }
-                      .joinToString(" ")
-                  if (isim.isEmpty()) {
-                      devam = { y -> mesajAlici(y, wa) }
-                      return "Kime göndereyim?"
+              private val mesajDurakKelimeler = setOf(
+                  "whatsapp", "whatsapp'tan", "whatsapp'dan", "whatsapptan", "whatsappdan", "whatsapp'ta",
+                  "vatsap", "vatsaptan", "vatsapdan", "whatsap", "watsap", "watsaptan", "wp", "wp'den", "wp'ten",
+                  "sms", "sms'le", "smsle", "mesaj", "mesajı", "mesajla", "mesajını", "üzerinden", "uygulamasından",
+                  "uygulamasını", "bir", "şu", "lütfen", "hemen", "şimdi", "bana", "benim", "için",
+                  "gönder", "göndersene", "gönderir", "gönderebilir", "misin", "musun", "mısın",
+                  "at", "atsana", "atabilir", "yaz", "yazsana", "yazar", "yazabilir",
+                  "yolla", "yollasana", "yollayabilir", "ilet", "diye", "olarak", "konumumu", "konum"
+              )
+
+              private fun mesajBaslat(kelimeler: List<String>, q: String, wa: Boolean): String {
+                  val konumGonder = "konumumu" in q || ("konum" in q && ("gönder" in q || "at" in q || "yolla" in q))
+
+                  // "whatsapp'tan tuğra'ya akşam geliyorum diye mesaj gönder" -> tek cümlede kişi + mesaj
+                  var hazirMetin: String? = null
+                  var kisiHam = ""
+                  val diyeIdx = kelimeler.indexOf("diye")
+                  if (diyeIdx > 1) {
+                      val onceki = kelimeler.take(diyeIdx)
+                          .filter { it !in mesajDurakKelimeler && !it.startsWith("whatsapp") && !it.startsWith("vatsap") }
+                      if (onceki.size >= 2) {
+                          kisiHam = onceki.first()
+                          hazirMetin = onceki.drop(1).joinToString(" ")
+                      } else if (onceki.size == 1) {
+                          kisiHam = onceki.first()
+                      }
+                  } else {
+                      val temiz = kelimeler.filter {
+                          it !in mesajDurakKelimeler &&
+                              !it.startsWith("whatsapp") && !it.startsWith("vatsap") && !it.startsWith("watsap") &&
+                              !it.startsWith("mesaj") && !it.startsWith("gönder") && !it.startsWith("yolla") &&
+                              !it.startsWith("yaz")
+                      }
+                      if (temiz.isNotEmpty()) {
+                          // Yönelme eki alan ilk kelimeyi alıcı olarak önceliklendir (ör: "tuğra'ya selam")
+                          val yonelmeIdx = temiz.indexOfFirst {
+                              it.contains("'") || it.endsWith("ya") || it.endsWith("ye") || it.endsWith("na") || it.endsWith("ne")
+                          }
+                          if (yonelmeIdx >= 0 && yonelmeIdx < temiz.size - 1) {
+                              kisiHam = temiz.take(yonelmeIdx + 1).joinToString(" ")
+                              hazirMetin = temiz.drop(yonelmeIdx + 1).joinToString(" ")
+                          } else {
+                              kisiHam = temiz.joinToString(" ")
+                          }
+                      }
                   }
-                  return mesajAlici(isim, wa)
+
+                  if (kisiHam.isEmpty()) {
+                      devam = { y -> mesajAlici(y, wa, if (konumGonder) konumMesajMetni() else hazirMetin) }
+                      return if (wa) "WhatsApp'tan kime göndereyim?" else "Kime göndereyim?"
+                  }
+                  return mesajAlici(kisiHam, wa, if (konumGonder) konumMesajMetni() else hazirMetin)
               }
 
-              private fun mesajAlici(isim: String, wa: Boolean): String {
-                  val b = rehberBul(isim) ?: return "Rehberde $isim diye birini bulamadım."
-                  val ad = b.first.replaceFirstChar { it.titlecase(tr) }
+              private fun konumMesajMetni(): String? {
+                  val k = sonKonum() ?: return null
+                  return "Konumum: https://maps.google.com/?q=${k.latitude},${k.longitude}"
+              }
+
+              private fun mesajAlici(isim: String, wa: Boolean, hazirMetin: String? = null): String {
+                  if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 1)
+                      return "Kişiyi bulmam için rehber izni gerekiyor. İzin verip tekrar dener misin?"
+                  }
+                  val eslesmeler = rehberHepsiniBul(isim)
+                  if (eslesmeler.isEmpty()) {
+                      devam = { yeniIsim -> mesajAlici(yeniIsim, wa, hazirMetin) }
+                      return "Rehberde $isim diye birini bulamadım. Başka bir isim söyler misin?"
+                  }
+                  if (eslesmeler.size > 1) {
+                      val kisa = eslesmeler.take(4)
+                      val isimler = kisa.joinToString(", ") { it.first }
+                      devam = { secim ->
+                          val sk = trNorm(secim)
+                          val secilen = kisa.firstOrNull { trNorm(it.first).contains(sk) }
+                              ?: rehberBul(secim)
+                          if (secilen != null) mesajOnayVeyaSor(secilen.second, secilen.first, wa, hazirMetin)
+                          else "Hangisini kastettiğini anlayamadım, iptal ettim."
+                      }
+                      return "Rehberde birden fazla kişi var: $isimler. Hangisine göndereyim?"
+                  }
+                  val b = eslesmeler[0]
+                  return mesajOnayVeyaSor(b.second, b.first, wa, hazirMetin)
+              }
+
+              private fun mesajOnayVeyaSor(no: String, hamAd: String, wa: Boolean, hazirMetin: String?): String {
+                  val ad = hamAd.replaceFirstChar { it.titlecase(tr) }
+                  val kanal = if (wa) "WhatsApp'tan " else ""
+                  if (!hazirMetin.isNullOrBlank()) {
+                      devam = { onay ->
+                          if (iptalMi(onay)) "Tamam, vazgeçtim."
+                          else if (evetMi(onay)) mesajGonder(no, ad, hazirMetin, wa)
+                          else "Tamam, göndermedim."
+                      }
+                      return "${kanal}$ad kişisine “$hazirMetin” diye göndereyim mi?"
+                  }
                   devam = { metin ->
                       devam = { onay ->
-                          if (evetMi(onay)) mesajGonder(b.second, ad, metin, wa) else "Tamam, vazgeçtim."
+                          if (iptalMi(onay)) "Tamam, vazgeçtim."
+                          else if (evetMi(onay)) mesajGonder(no, ad, metin, wa)
+                          else "Tamam, göndermedim."
                       }
-                      "“$metin” diye $ad kişisine göndereyim mi?"
+                      "${kanal}$ad kişisine “$metin” diye göndereyim mi?"
                   }
-                  return "$ad için ne yazayım?"
+                  return "${kanal}$ad için ne yazayım?"
               }
 
               private fun mesajGonder(no: String, ad: String, metin: String, wa: Boolean): String {
+                  sonMesaj = Triple(no, ad, wa)
+                  sonMesajMetni = metin
                   if (wa) {
                       var d = no.filter { it.isDigit() }
                       d = when {
@@ -1113,13 +1831,41 @@ jobs:
                           d.length == 10 -> "90$d"
                           else -> d
                       }
-                      git("https://wa.me/$d?text=" + Uri.encode(metin))
-                      return "WhatsApp'ta $ad için mesajı hazırladım, gönder tuşuna basman yeterli."
+                      if (WhatsAppSendService.aktif) {
+                          WhatsAppSendService.gonderimiBeklet()
+                      }
+                      val url = "https://api.whatsapp.com/send?phone=$d&text=" + Uri.encode(metin)
+                      val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                      val waPkg = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
+                          try {
+                              packageManager.getPackageInfo(pkg, 0)
+                              true
+                          } catch (_: Exception) {
+                              false
+                          }
+                      }
+                      if (waPkg != null) intent.setPackage(waPkg)
+                      try {
+                          startActivity(intent)
+                      } catch (_: Exception) {
+                          WhatsAppSendService.iptalEt()
+                          git("https://wa.me/$d?text=" + Uri.encode(metin))
+                      }
+                      return if (WhatsAppSendService.aktif) {
+                          "WhatsApp'ta $ad kişisine mesajı gönderiyorum."
+                      } else {
+                          "WhatsApp'ta $ad için mesajı hazırladım. Tam otomatik gönderim için 'WhatsApp izin' deyip erişilebilirlik servisini açabilirsin."
+                      }
                   }
                   if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
-                      val sm = SmsManager.getDefault()
+                      val sm = if (Build.VERSION.SDK_INT >= 31) {
+                          getSystemService(SmsManager::class.java)
+                      } else {
+                          @Suppress("DEPRECATION")
+                          SmsManager.getDefault()
+                      }
                       sm.sendMultipartTextMessage(no, null, sm.divideMessage(metin), null, null)
-                      return "Mesajı $ad kişisine gönderdim."
+                      return "SMS mesajını $ad kişisine gönderdim."
                   }
                   val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(no)))
                   i.putExtra("sms_body", metin)
@@ -1132,7 +1878,7 @@ jobs:
                       try {
                           startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
                           return "Kamera açılıyor."
-                      } catch (e: Exception) {
+                      } catch (_: Exception) {
                       }
                   }
                   for ((anahtarlar, kat) in kategoriler) {
@@ -1140,7 +1886,7 @@ jobs:
                           try {
                               startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, kat))
                               return "Tamamdır, $isim açılıyor."
-                          } catch (e: Exception) {
+                          } catch (_: Exception) {
                           }
                       }
                   }
@@ -1149,9 +1895,9 @@ jobs:
                       Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
                   )
                   for (a in adayIsimler(isim)) {
-                      val aranan = a.replace(" ", "")
+                      val aranan = trNorm(a).replace(" ", "")
                       val r = liste.firstOrNull {
-                          it.loadLabel(pm).toString().lowercase(tr).replace(" ", "").contains(aranan)
+                          trNorm(it.loadLabel(pm).toString()).replace(" ", "").contains(aranan)
                       }
                       if (r != null) {
                           val i = pm.getLaunchIntentForPackage(r.activityInfo.packageName)
@@ -1172,7 +1918,6 @@ jobs:
               }
           }
           EOF_3
-          mkdir -p app/src/main/java/com/umit/asistan
           cat > app/src/main/java/com/umit/asistan/OrbView.kt <<'EOF_4'
           package com.umit.asistan
 
