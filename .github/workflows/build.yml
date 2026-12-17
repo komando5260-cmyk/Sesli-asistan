@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 5
-                  versionName = "4.1"
+                  versionCode = 6
+                  versionName = "4.2"
               }
               signingConfigs {
                   getByName("debug") {
@@ -302,6 +302,7 @@ jobs:
               private val tr = Locale("tr", "TR")
               private val handler = Handler(Looper.getMainLooper())
               private var surekli = false
+              private var uyandirmaModu = false
               private var onde = false
               private var bekliyor = false
               private var devam: ((String) -> String)? = null
@@ -322,7 +323,13 @@ jobs:
 
                   val kok = FrameLayout(this)
                   orb = OrbView(this)
-                  orb.setOnClickListener { dinle() }
+                  orb.setOnClickListener {
+                      if (surekli || uyandirmaModu) {
+                          hepsiniDurdur()
+                      } else {
+                          surekliDegistir(true)
+                      }
+                  }
                   kok.addView(orb, FrameLayout.LayoutParams(-1, -1))
 
                   val ust = LinearLayout(this)
@@ -388,6 +395,7 @@ jobs:
                       "7'ye alarm" to "sabah 7'ye alarm kur",
                       "Notlarım" to "notlarımı oku",
                       "Alışveriş" to "alışveriş listemi oku",
+                      "Android modu" to "android modu",
                       "AI Ayarları" to "yapay zeka ayarları"
                   )
                   for ((etiket, komut) in hizli) {
@@ -446,7 +454,7 @@ jobs:
               override fun onResume() {
                   super.onResume()
                   onde = true
-                  if (surekli) dinle()
+                  if (surekli || uyandirmaModu) dinle()
               }
 
               override fun onPause() {
@@ -467,14 +475,19 @@ jobs:
                           override fun onDone(id: String?) {
                               runOnUiThread {
                                   orb.durum = OrbView.Durum.BOSTA
-                                  status.text = if (devam != null) "Cevabını bekliyorum..." else "Dokun ve konuş"
-                                  if (surekli || devam != null) dinle()
+                                  status.text = when {
+                                      devam != null -> "Cevabını bekliyorum..."
+                                      surekli -> "Dinliyorum (durdurmak için ortaya bas)"
+                                      uyandirmaModu -> "Beklemede: “Android” de"
+                                      else -> "Dokun ve konuş"
+                                  }
+                                  if (surekli || uyandirmaModu || devam != null) dinle()
                               }
                           }
                           override fun onError(id: String?) {
                               runOnUiThread {
                                   orb.durum = OrbView.Durum.BOSTA
-                                  if (surekli || devam != null) dinle()
+                                  if (surekli || uyandirmaModu || devam != null) dinle()
                               }
                           }
                       })
@@ -509,15 +522,46 @@ jobs:
                   }
               }
 
+              private fun hepsiniDurdur() {
+                  surekli = false
+                  uyandirmaModu = false
+                  devam = null
+                  devamDeneme = 0
+                  handler.removeCallbacksAndMessages(null)
+                  tts.stop()
+                  try { recognizer?.cancel() } catch (_: Exception) {}
+                  surekliBtn.text = "Sürekli dinle: KAPALI"
+                  orb.durum = OrbView.Durum.BOSTA
+                  status.text = "Durduruldu (başlatmak için ortaya bas)"
+              }
+
               private fun surekliDegistir(v: Boolean) {
                   surekli = v
+                  if (v) uyandirmaModu = false
                   surekliBtn.text = if (v) "Sürekli dinle: AÇIK" else "Sürekli dinle: KAPALI"
                   handler.removeCallbacksAndMessages(null)
-                  if (v) dinle() else {
-                      recognizer?.cancel()
+                  if (v) {
+                      dinle()
+                  } else {
+                      devam = null
+                      devamDeneme = 0
+                      tts.stop()
+                      try { recognizer?.cancel() } catch (_: Exception) {}
                       orb.durum = OrbView.Durum.BOSTA
-                      status.text = "Dokun ve konuş"
+                      status.text = if (uyandirmaModu) "Beklemede: “Android” de" else "Durduruldu (başlatmak için ortaya bas)"
                   }
+              }
+
+              private fun uyandirmaAc() {
+                  surekli = false
+                  uyandirmaModu = true
+                  devam = null
+                  devamDeneme = 0
+                  surekliBtn.text = "Android modu: AÇIK"
+                  handler.removeCallbacksAndMessages(null)
+                  status.text = "Beklemede: “Android” de"
+                  orb.durum = OrbView.Durum.BOSTA
+                  dinle()
               }
 
               private fun komutuCalistir(text: String) {
@@ -551,8 +595,12 @@ jobs:
                   val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
                   r.setRecognitionListener(object : RecognitionListener {
                       override fun onReadyForSpeech(p: Bundle?) {
-                          orb.durum = OrbView.Durum.DINLIYOR
-                          status.text = if (devam != null) "Dinliyorum (cevap bekliyorum)..." else "Dinliyorum..."
+                          orb.durum = if (uyandirmaModu && !surekli) OrbView.Durum.BOSTA else OrbView.Durum.DINLIYOR
+                          status.text = when {
+                              devam != null -> "Dinliyorum (cevap bekliyorum)..."
+                              uyandirmaModu && !surekli -> "Beklemede: “Android” de"
+                              else -> "Dinliyorum... (durdurmak için ortaya bas)"
+                          }
                       }
                       override fun onBeginningOfSpeech() {}
                       override fun onRmsChanged(v: Float) { orb.mikSeviyesi(v) }
@@ -562,6 +610,7 @@ jobs:
                           status.text = "Düşünüyorum..."
                       }
                       override fun onPartialResults(p: Bundle?) {
+                          if (uyandirmaModu && !surekli) return
                           val pText = p?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                           if (!pText.isNullOrBlank()) {
                               result.text = "“$pText...”"
@@ -587,31 +636,70 @@ jobs:
                               try { recognizer?.destroy() } catch (_: Exception) {}
                               recognizer = null
                           }
-                          status.text = "Dokun ve konuş"
-                          if (surekli) handler.postDelayed({ dinle() }, 250) else {
+                          status.text = if (uyandirmaModu && !surekli) "Beklemede: “Android” de" else "Dokun ve konuş"
+                          if (surekli || uyandirmaModu) handler.postDelayed({ dinle() }, 250) else {
                               devam = null
                               devamDeneme = 0
                           }
                       }
                       override fun onResults(res: Bundle?) {
-                          val text = res?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+                          val adaylar = res?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
+                          val text = adaylar.firstOrNull() ?: return
+                          val kucukTum = text.lowercase(tr).replace('’', '\'').replace(Regex("[,.;!?]+"), " ").trim()
+
+                          // Uyandırma modu: "Android" denene kadar sessizce bekle
+                          if (uyandirmaModu && !surekli && devam == null) {
+                              val wakeKelime = Regex("\\b(android|androyt|endroid|androit|androıt)\\b")
+                              val eslesen = adaylar.firstOrNull { wakeKelime.containsMatchIn(it.lowercase(tr)) }
+                              if (eslesen == null) {
+                                  handler.postDelayed({ dinle() }, 150)
+                                  return
+                              }
+                              uyandirmaModu = false
+                              surekli = true
+                              surekliBtn.text = "Sürekli dinle: AÇIK"
+                              val kalan = eslesen.lowercase(tr)
+                                  .replace('’', '\'')
+                                  .replace(Regex("[,.;!?]+"), " ")
+                                  .replace(wakeKelime, " ")
+                                  .replace(Regex("\\s+"), " ")
+                                  .trim()
+                              if (kalan.length < 2) {
+                                  val selam = sec("Efendim Ümit?", "Dinliyorum, buyur!", "Evet, seni dinliyorum.")
+                                  result.text = "“$eslesen”\n\n$selam"
+                                  konus(selam)
+                                  return
+                              }
+                              // Tek cümlede "Android saat kaç" gibi komut geldiyse hemen çalıştır
+                              val cevapHizli = try { isle(kalan) } catch (_: Exception) { "Tekrar dener misin?" }
+                              result.text = "“$kalan”\n\n$cevapHizli"
+                              if (cevapHizli.isNotEmpty()) konus(cevapHizli) else if (!bekliyor) dinle()
+                              return
+                          }
+
+                          // Aktif modda başa "Android" dendiğinde onu temizleyip komuta geç
+                          val temizText = kucukTum
+                              .replace(Regex("^\\s*(android|androyt|endroid|androit)\\s+"), "")
+                              .trim()
+                              .ifEmpty { text }
+
                           devamDeneme = 0
                           val d = devam
                           devam = null
                           val cevap = try {
-                              val kucuk = text.lowercase(tr).replace('’', '\'').trim()
+                              val kucuk = temizText.lowercase(tr).replace('’', '\'').trim()
                               if (d != null) {
-                                  if (iptalMi(kucuk)) "Tamam, iptal ettim." else d(text)
-                              } else isle(text)
+                                  if (iptalMi(kucuk)) "Tamam, iptal ettim." else d(temizText)
+                              } else isle(temizText)
                           } catch (_: Exception) {
                               "Bir şeyler ters gitti, tekrar dener misin?"
                           }
-                          result.text = "“$text”\n\n$cevap"
+                          result.text = "“$temizText”\n\n$cevap"
                           if (cevap.isNotEmpty()) {
                               konus(cevap)
                           } else if (!bekliyor) {
                               orb.durum = OrbView.Durum.BOSTA
-                              if (surekli) dinle()
+                              if (surekli || uyandirmaModu) dinle()
                           }
                       }
                   })
@@ -768,9 +856,13 @@ jobs:
                   val ayarVar = "ayar" in q
 
                   // uygulamadan çık / dinlemeyi kapat
-                  if ("dinlemeyi kapat" in q || q == "dur" || q == "sus") {
-                      surekliDegistir(false)
-                      return "Tamam, dinlemeyi kapattım. İstediğin zaman çağır."
+                  if ("dinlemeyi kapat" in q || q == "dur" || q == "sus" || "durdur" == q) {
+                      hepsiniDurdur()
+                      return "Tamam, dinlemeyi durdurdum."
+                  }
+                  if ("android modu" in q || "beklemeye geç" in q || "uyku moduna geç" in q || "uyu" == q) {
+                      uyandirmaAc()
+                      return "Bekleme moduna geçtim. Android dediğinde tekrar aktif olurum."
                   }
                   if (q == "çık" || "uygulamadan çık" in q || "uygulamayı kapat" in q) {
                       surekliDegistir(false)
