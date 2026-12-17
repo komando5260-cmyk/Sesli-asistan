@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 8
-                  versionName = "5.1"
+                  versionCode = 9
+                  versionName = "6.0"
               }
               signingConfigs {
                   getByName("debug") {
@@ -255,6 +255,7 @@ jobs:
           import android.os.Handler
           import android.os.IBinder
           import android.os.Looper
+          import android.media.AudioManager
           import android.os.PowerManager
           import android.speech.RecognitionListener
           import android.speech.RecognizerIntent
@@ -276,6 +277,8 @@ jobs:
               private var tts: TextToSpeech? = null
               private var wakeLock: PowerManager.WakeLock? = null
               private var aktif = false
+              private var orjMuzikSes = -1
+              private var sesKisildi = false
               private var uyandiriliyor = false
               private val tr = Locale("tr", "TR")
               private val wakeRegex = Regex("\\b(hey\\s*android|ey\\s*android|hey\\s*androyt|hey\\s*endroid|hey\\s*androit|hey\\s*androıt|android|androyt|endroid|androit)\\b")
@@ -303,7 +306,7 @@ jobs:
                       durdurVeKapat()
                       return START_NOT_STICKY
                   }
-                  val notif = bildirimOlustur("Arka planda “Hey Android” bekleniyor...", false)
+                  val notif = bildirimOlustur("Sessiz beklemede: “Hey Android”...", false)
                   try {
                       if (Build.VERSION.SDK_INT >= 34) {
                           startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
@@ -373,9 +376,17 @@ jobs:
                       .replace(wakeRegex, " ")
                       .replace(Regex("\\s+"), " ")
                       .trim()
+                  bipSustur(false)
                   try { recognizer?.destroy() } catch (_: Exception) {}
                   recognizer = null
                   bildirimGuncelle("Hey Android algılandı! Açılıyor...", true)
+                  // Ekran kapalıysa kısa süre uyandır
+                  try {
+                      val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                      @Suppress("DEPRECATION")
+                      val wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "SesliAsistan::WakeScreen")
+                      wl.acquire(4000L)
+                  } catch (_: Exception) {}
                   if (kalan.length < 2) {
                       tts?.speak("Efendim Ümit?", TextToSpeech.QUEUE_FLUSH, null, "wake")
                   }
@@ -390,6 +401,27 @@ jobs:
                   handler.postDelayed({ durdurVeKapat() }, 1000L)
               }
 
+              private fun bipSustur(sustur: Boolean) {
+                  val prefs = getSharedPreferences("asistan", Context.MODE_PRIVATE)
+                  if (!prefs.getBoolean("sessiz_bip", true)) return
+                  try {
+                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      if (sustur && !sesKisildi) {
+                          orjMuzikSes = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                          am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
+                          am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_MUTE, 0)
+                          am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_MUTE, 0)
+                          sesKisildi = true
+                      } else if (!sustur && sesKisildi) {
+                          am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+                          am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_UNMUTE, 0)
+                          am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_UNMUTE, 0)
+                          if (orjMuzikSes >= 0) am.setStreamVolume(AudioManager.STREAM_MUSIC, orjMuzikSes, 0)
+                          sesKisildi = false
+                      }
+                  } catch (_: Exception) {}
+              }
+
               private fun dinle() {
                   if (!aktif || uyandiriliyor) return
                   if (!SpeechRecognizer.isRecognitionAvailable(this)) {
@@ -400,7 +432,7 @@ jobs:
                       val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
                       r.setRecognitionListener(object : RecognitionListener {
                           override fun onReadyForSpeech(params: Bundle?) {
-                              bildirimGuncelle("Dinleniyor: “Hey Android” de...")
+                              bildirimGuncelle("Sessiz beklemede: “Hey Android” de...")
                           }
                           override fun onBeginningOfSpeech() {}
                           override fun onRmsChanged(rmsdB: Float) {}
@@ -451,6 +483,7 @@ jobs:
                       i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                       i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 650L)
                       i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 550L)
+                      bipSustur(true)
                       r.cancel()
                       r.startListening(i)
                   } catch (_: Exception) {
@@ -464,6 +497,7 @@ jobs:
               private fun durdurVeKapat() {
                   aktif = false
                   calisiyor = false
+                  bipSustur(false)
                   handler.removeCallbacksAndMessages(null)
                   try { recognizer?.destroy() } catch (_: Exception) {}
                   recognizer = null
@@ -477,6 +511,7 @@ jobs:
               override fun onDestroy() {
                   aktif = false
                   calisiyor = false
+                  bipSustur(false)
                   handler.removeCallbacksAndMessages(null)
                   try { recognizer?.destroy() } catch (_: Exception) {}
                   try { tts?.shutdown() } catch (_: Exception) {}
@@ -542,6 +577,8 @@ jobs:
           import android.widget.FrameLayout
           import android.widget.HorizontalScrollView
           import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.Switch
           import android.widget.TextView
           import org.json.JSONArray
           import org.json.JSONObject
@@ -580,6 +617,13 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                  if (Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true)
+                      setTurnScreenOn(true)
+                  } else {
+                      @Suppress("DEPRECATION")
+                      window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+                  }
                   window.statusBarColor = Color.BLACK
                   window.navigationBarColor = Color.BLACK
 
@@ -711,6 +755,13 @@ jobs:
                   if (gerekli.any { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) {
                       requestPermissions(gerekli, 1)
                   }
+                  uyandirmaModu = sp().getBoolean("arka_plan_aktif", false)
+                  if (sp().getBoolean("surekli_otomatik", false)) {
+                      surekli = true
+                      surekliBtn.text = "Sürekli dinle: AÇIK"
+                  } else if (uyandirmaModu) {
+                      surekliBtn.text = "Hey Android: AÇIK"
+                  }
               }
 
               private fun wakeServisDurdur() {
@@ -816,8 +867,34 @@ jobs:
                   tts.setPitch(1.0f)
               }
 
+              private var sesKisildiMain = false
+
+              private fun bipSusturMain(sustur: Boolean) {
+                  if (!sp().getBoolean("sessiz_bip", true)) return
+                  try {
+                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      if (sustur && !sesKisildiMain) {
+                          am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_MUTE, 0)
+                          am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_MUTE, 0)
+                          sesKisildiMain = true
+                      } else if (!sustur && sesKisildiMain) {
+                          am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_UNMUTE, 0)
+                          am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_UNMUTE, 0)
+                          sesKisildiMain = false
+                      }
+                  } catch (_: Exception) {}
+              }
+
               private fun konus(t: String) {
                   if (isFinishing || isDestroyed) return
+                  bipSusturMain(false)
+                  if (!sp().getBoolean("sesli_yanit", true)) {
+                      orb.durum = OrbView.Durum.BOSTA
+                      if (surekli || uyandirmaModu || devam != null) {
+                          handler.postDelayed({ dinle() }, 250L)
+                      }
+                      return
+                  }
                   val kisa = if (t.length > 550) t.take(550) + "..." else t
                   tts.speak(kisa, TextToSpeech.QUEUE_FLUSH, null, "u")
               }
@@ -835,6 +912,7 @@ jobs:
                   surekli = false
                   uyandirmaModu = false
                   wakeServisDurdur()
+                  bipSusturMain(false)
                   devam = null
                   devamDeneme = 0
                   handler.removeCallbacksAndMessages(null)
@@ -1021,6 +1099,7 @@ jobs:
                   i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
                   i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
                   try {
+                      bipSusturMain(true)
                       r.cancel()
                       r.startListening(i)
                   } catch (_: Exception) {
@@ -1031,15 +1110,34 @@ jobs:
 
               private fun aiAyarlariGoster() {
                   val prefs = sp()
+                  val scroll = ScrollView(this)
                   val layout = LinearLayout(this)
                   layout.orientation = LinearLayout.VERTICAL
-                  layout.setPadding(dp(20), dp(16), dp(20), dp(8))
+                  layout.setPadding(dp(20), dp(14), dp(20), dp(8))
+                  scroll.addView(layout)
 
-                  val bilgi = TextView(this)
+                  fun ekleSwitch(etiket: String, prefKey: String, varsayilan: Boolean): Switch {
+                      val sw = Switch(this)
+                      sw.text = etiket
+                      sw.textSize = 14f
+                      sw.isChecked = prefs.getBoolean(prefKey, varsayilan)
+                      sw.setPadding(0, dp(8), 0, dp(8))
+                      layout.addView(sw)
+                      return sw
+                  }
+
+                  val swBip = ekleSwitch("Dinleme bip sesini sustur (dirit sesi yok)", "sessiz_bip", true)
+                  val swArka = ekleSwitch("Arka planda “Hey Android” dinle", "arka_plan_aktif", false)
+                  val swSurekli = ekleSwitch("Açılışta sürekli dinlemeyi başlat", "surekli_otomatik", false)
+                  val swDirekt = ekleSwitch("Mesajları sormadan direkt gönder", "direkt_mesaj", true)
+                  val swTts = ekleSwitch("Cevapları sesli oku (TTS)", "sesli_yanit", true)
+
+                  val ayrac = TextView(this)
                   val waDurum = if (WhatsAppSendService.aktif) "AÇIK" else "KAPALI"
-                  bilgi.text = "Genel sorulara tam yapay zeka cevabı için ücretsiz Gemini API anahtarı ekleyebilirsin (Google AI Studio). Anahtar yoksa Türkçe Wikipedia özetleri kullanılır.\n\nWhatsApp Otomatik Gönderme: $waDurum"
-                  bilgi.textSize = 13f
-                  layout.addView(bilgi)
+                  ayrac.text = "\nYapay Zeka (Gemini API)\nWhatsApp Otomatik Gönderme: $waDurum"
+                  ayrac.textSize = 13f
+                  ayrac.setTypeface(null, Typeface.BOLD)
+                  layout.addView(ayrac)
 
                   val keyInput = EditText(this)
                   keyInput.hint = "Gemini API Anahtarı (AIza...)"
@@ -1052,31 +1150,67 @@ jobs:
                   modelInput.setText(prefs.getString("gemini_model", "gemini-3.5-flash-lite"))
                   layout.addView(modelInput)
 
+                  // Hızlı izin butonları
+                  val izinSatir = LinearLayout(this)
+                  izinSatir.orientation = LinearLayout.HORIZONTAL
+                  izinSatir.setPadding(0, dp(10), 0, 0)
+
+                  val pilBtn = Button(this)
+                  pilBtn.text = "Pil İzni"
+                  pilBtn.textSize = 12f
+                  pilBtn.setOnClickListener {
+                      try {
+                          startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                      } catch (_: Exception) {
+                          startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                      }
+                  }
+                  val ustBtn = Button(this)
+                  ustBtn.text = "Üstte Göster"
+                  ustBtn.textSize = 12f
+                  ustBtn.setOnClickListener {
+                      if (Build.VERSION.SDK_INT >= 23) {
+                          startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                      }
+                  }
+                  val waBtn = Button(this)
+                  waBtn.text = "WhatsApp"
+                  waBtn.textSize = 12f
+                  waBtn.setOnClickListener {
+                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                  }
+                  izinSatir.addView(pilBtn, LinearLayout.LayoutParams(0, -2, 1f))
+                  izinSatir.addView(ustBtn, LinearLayout.LayoutParams(0, -2, 1f))
+                  izinSatir.addView(waBtn, LinearLayout.LayoutParams(0, -2, 1f))
+                  layout.addView(izinSatir)
+
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan & Yapay Zeka Ayarları")
-                      .setView(layout)
+                      .setTitle("Asistan Ayarları (v6.0)")
+                      .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
                           val m = modelInput.text.toString().trim().ifEmpty { "gemini-3.5-flash-lite" }
-                          prefs.edit().putString("gemini_key", k).putString("gemini_model", m).apply()
-                          val mesaj = if (k.isEmpty()) "Ayarlar kaydedildi. Yapay zeka anahtarı temizlendi; Wikipedia kullanılacak."
-                          else "Yapay zeka anahtarı kaydedildi. Artık her soruyu sorabilirsin!"
+                          prefs.edit()
+                              .putBoolean("sessiz_bip", swBip.isChecked)
+                              .putBoolean("arka_plan_aktif", swArka.isChecked)
+                              .putBoolean("surekli_otomatik", swSurekli.isChecked)
+                              .putBoolean("direkt_mesaj", swDirekt.isChecked)
+                              .putBoolean("sesli_yanit", swTts.isChecked)
+                              .putString("gemini_key", k)
+                              .putString("gemini_model", m)
+                              .apply()
+                          uyandirmaModu = swArka.isChecked
+                          if (!swBip.isChecked) bipSusturMain(false)
+                          if (swArka.isChecked && !surekli) {
+                              surekliBtn.text = "Hey Android: AÇIK"
+                              status.text = "Beklemede: “Hey Android” de"
+                          } else if (!swArka.isChecked && !surekli) {
+                              wakeServisDurdur()
+                              surekliBtn.text = "Sürekli dinle: KAPALI"
+                          }
+                          val mesaj = "Ayarların kaydedildi."
                           result.text = mesaj
                           konus(mesaj)
-                      }
-                      .setNeutralButton("Arka Plan İzni") { _, _ ->
-                          val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-                          if (Build.VERSION.SDK_INT >= 23 && !pm.isIgnoringBatteryOptimizations(packageName)) {
-                              try {
-                                  startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-                              } catch (_: Exception) {
-                                  startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                              }
-                          } else if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
-                              startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                          } else {
-                              startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                          }
                       }
                       .setNegativeButton("Kapat", null)
                       .show()
@@ -2576,15 +2710,29 @@ jobs:
               private fun mesajOnayVeyaSor(no: String, hamAd: String, wa: Boolean, hazirMetin: String?): String {
                   val ad = hamAd.replaceFirstChar { it.titlecase(tr) }
                   val kanal = if (wa) "WhatsApp'tan " else ""
+                  val direkt = sp().getBoolean("direkt_mesaj", true)
                   if (!hazirMetin.isNullOrBlank()) {
-                      return mesajGonder(no, ad, hazirMetin, wa)
+                      if (direkt) return mesajGonder(no, ad, hazirMetin, wa)
+                      devam = { onay ->
+                          if (iptalMi(onay)) "Tamam, vazgeçtim."
+                          else if (evetMi(onay)) mesajGonder(no, ad, hazirMetin, wa)
+                          else "Tamam, göndermedim."
+                      }
+                      return "${kanal}$ad kişisine “$hazirMetin” diye göndereyim mi?"
                   }
                   devam = { metin ->
                       val temizMetin = metin.trim()
                       if (temizMetin.isEmpty() || iptalMi(temizMetin)) {
                           "Tamam, vazgeçtim."
-                      } else {
+                      } else if (direkt) {
                           mesajGonder(no, ad, temizMetin, wa)
+                      } else {
+                          devam = { onay ->
+                              if (iptalMi(onay)) "Tamam, vazgeçtim."
+                              else if (evetMi(onay)) mesajGonder(no, ad, temizMetin, wa)
+                              else "Tamam, göndermedim."
+                          }
+                          "${kanal}$ad kişisine “$temizMetin” diye göndereyim mi?"
                       }
                   }
                   return "${kanal}$ad için ne yazayım?"
@@ -2681,6 +2829,7 @@ jobs:
               }
 
               override fun onDestroy() {
+                  bipSusturMain(false)
                   handler.removeCallbacksAndMessages(null)
                   recognizer?.destroy()
                   tts.shutdown()
