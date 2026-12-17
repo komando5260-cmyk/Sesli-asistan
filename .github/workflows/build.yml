@@ -16,7 +16,6 @@ jobs:
           gradle-version: 8.7
       - name: Projeyi olustur ve derle
         run: |
-          mkdir -p app/src/main/java/com/umit/asistan
           cat > settings.gradle.kts <<'EOF_0'
           pluginManagement {
               repositories { google(); mavenCentral(); gradlePluginPortal() }
@@ -27,6 +26,7 @@ jobs:
           rootProject.name = "SesliAsistan"
           include(":app")
           EOF_0
+          mkdir -p app
           cat > app/build.gradle.kts <<'EOF_1'
           plugins {
               id("com.android.application") version "8.5.2"
@@ -49,6 +49,7 @@ jobs:
               kotlinOptions { jvmTarget = "17" }
           }
           EOF_1
+          mkdir -p app/src/main
           cat > app/src/main/AndroidManifest.xml <<'EOF_2'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -65,8 +66,9 @@ jobs:
                   <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
               </queries>
               <application
+                  android:icon="@mipmap/ic_launcher"
                   android:label="Sesli Asistan"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -76,6 +78,7 @@ jobs:
               </application>
           </manifest>
           EOF_2
+          mkdir -p app/src/main/java/com/umit/asistan
           cat > app/src/main/java/com/umit/asistan/MainActivity.kt <<'EOF_3'
           package com.umit.asistan
 
@@ -84,6 +87,9 @@ jobs:
           import android.content.Context
           import android.content.Intent
           import android.content.pm.PackageManager
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
           import android.hardware.camera2.CameraCharacteristics
           import android.hardware.camera2.CameraManager
           import android.media.AudioManager
@@ -103,9 +109,11 @@ jobs:
           import android.view.Gravity
           import android.view.WindowManager
           import android.widget.Button
+          import android.widget.FrameLayout
           import android.widget.LinearLayout
           import android.widget.TextView
           import java.text.SimpleDateFormat
+          import java.util.Calendar
           import java.util.Date
           import java.util.Locale
 
@@ -113,6 +121,7 @@ jobs:
 
               private lateinit var tts: TextToSpeech
               private var recognizer: SpeechRecognizer? = null
+              private lateinit var orb: OrbView
               private lateinit var status: TextView
               private lateinit var result: TextView
               private lateinit var surekliBtn: Button
@@ -121,34 +130,67 @@ jobs:
               private var surekli = false
               private var onde = false
 
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                  val root = LinearLayout(this)
-                  root.orientation = LinearLayout.VERTICAL
-                  root.gravity = Gravity.CENTER
-                  root.setPadding(48, 48, 48, 48)
+                  window.statusBarColor = Color.BLACK
+                  window.navigationBarColor = Color.BLACK
+
+                  val kok = FrameLayout(this)
+                  orb = OrbView(this)
+                  orb.setOnClickListener { dinle() }
+                  kok.addView(orb, FrameLayout.LayoutParams(-1, -1))
+
+                  val ust = LinearLayout(this)
+                  ust.orientation = LinearLayout.VERTICAL
+                  ust.gravity = Gravity.CENTER_HORIZONTAL
+                  ust.setPadding(0, dp(48), 0, 0)
+                  val baslik = TextView(this)
+                  baslik.text = "SESLİ ASİSTAN"
+                  baslik.textSize = 13f
+                  baslik.letterSpacing = 0.3f
+                  baslik.setTextColor(0xFFFFB74D.toInt())
+                  baslik.typeface = Typeface.DEFAULT_BOLD
+                  baslik.gravity = Gravity.CENTER
                   status = TextView(this)
-                  status.textSize = 20f
+                  status.textSize = 18f
+                  status.setTextColor(Color.WHITE)
                   status.gravity = Gravity.CENTER
-                  status.text = "Hazır"
+                  status.setPadding(0, dp(8), 0, 0)
+                  status.text = "Dokun ve konuş"
+                  ust.addView(baslik)
+                  ust.addView(status)
+                  kok.addView(ust, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+
                   result = TextView(this)
-                  result.textSize = 18f
+                  result.textSize = 17f
+                  result.setTextColor(Color.WHITE)
                   result.gravity = Gravity.CENTER
-                  result.setPadding(0, 40, 0, 40)
-                  val btn = Button(this)
-                  btn.text = "🎤 Konuş"
-                  btn.textSize = 22f
-                  btn.setOnClickListener { dinle() }
+                  result.setPadding(dp(28), 0, dp(28), 0)
+                  result.setShadowLayer(10f, 0f, 2f, Color.BLACK)
+                  val rlp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
+                  rlp.bottomMargin = dp(104)
+                  kok.addView(result, rlp)
+
                   surekliBtn = Button(this)
                   surekliBtn.text = "Sürekli dinle: KAPALI"
-                  surekliBtn.textSize = 18f
+                  surekliBtn.textSize = 16f
+                  surekliBtn.isAllCaps = false
+                  surekliBtn.setTextColor(Color.WHITE)
+                  surekliBtn.setPadding(dp(24), 0, dp(24), 0)
+                  val bg = GradientDrawable()
+                  bg.cornerRadius = dp(28).toFloat()
+                  bg.setColor(0x33FFFFFF)
+                  bg.setStroke(dp(1), 0x99FF9800.toInt())
+                  surekliBtn.background = bg
                   surekliBtn.setOnClickListener { surekliDegistir(!surekli) }
-                  root.addView(status)
-                  root.addView(result)
-                  root.addView(btn)
-                  root.addView(surekliBtn)
-                  setContentView(root)
+                  val blp = FrameLayout.LayoutParams(-2, dp(52), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                  blp.bottomMargin = dp(32)
+                  kok.addView(surekliBtn, blp)
+
+                  setContentView(kok)
                   tts = TextToSpeech(this, this)
                   val gerekli = arrayOf(
                       Manifest.permission.RECORD_AUDIO,
@@ -170,17 +212,49 @@ jobs:
                   super.onPause()
                   onde = false
                   recognizer?.cancel()
+                  orb.durum = OrbView.Durum.BOSTA
               }
 
               override fun onInit(s: Int) {
                   if (s == TextToSpeech.SUCCESS) {
                       tts.language = tr
+                      sesSec()
                       tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                          override fun onStart(id: String?) {}
-                          override fun onDone(id: String?) { runOnUiThread { if (surekli) dinle() } }
-                          override fun onError(id: String?) { runOnUiThread { if (surekli) dinle() } }
+                          override fun onStart(id: String?) {
+                              runOnUiThread { orb.durum = OrbView.Durum.KONUSUYOR }
+                          }
+                          override fun onDone(id: String?) {
+                              runOnUiThread {
+                                  orb.durum = OrbView.Durum.BOSTA
+                                  status.text = "Dokun ve konuş"
+                                  if (surekli) dinle()
+                              }
+                          }
+                          override fun onError(id: String?) {
+                              runOnUiThread {
+                                  orb.durum = OrbView.Durum.BOSTA
+                                  if (surekli) dinle()
+                              }
+                          }
                       })
                   }
+              }
+
+              private fun sesSec() {
+                  try {
+                      val v = tts.voices
+                          ?.filter { it.locale.language == "tr" }
+                          ?.sortedByDescending { it.quality }
+                          ?.firstOrNull()
+                      if (v != null) tts.voice = v
+                  } catch (e: Exception) {
+                  }
+                  tts.setSpeechRate(0.97f)
+                  tts.setPitch(1.0f)
+              }
+
+              private fun konus(t: String) {
+                  tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "u")
               }
 
               private fun surekliDegistir(v: Boolean) {
@@ -189,7 +263,8 @@ jobs:
                   handler.removeCallbacksAndMessages(null)
                   if (v) dinle() else {
                       recognizer?.cancel()
-                      status.text = "Hazır"
+                      orb.durum = OrbView.Durum.BOSTA
+                      status.text = "Dokun ve konuş"
                   }
               }
 
@@ -203,33 +278,43 @@ jobs:
                       status.text = "Bu telefonda ses tanıma yok"
                       return
                   }
+                  tts.stop()
                   recognizer?.destroy()
                   val r = SpeechRecognizer.createSpeechRecognizer(this)
                   r.setRecognitionListener(object : RecognitionListener {
-                      override fun onReadyForSpeech(p: Bundle?) { status.text = "Dinliyorum..." }
+                      override fun onReadyForSpeech(p: Bundle?) {
+                          orb.durum = OrbView.Durum.DINLIYOR
+                          status.text = "Dinliyorum..."
+                      }
                       override fun onBeginningOfSpeech() {}
-                      override fun onRmsChanged(v: Float) {}
+                      override fun onRmsChanged(v: Float) { orb.mikSeviyesi(v) }
                       override fun onBufferReceived(b: ByteArray?) {}
-                      override fun onEndOfSpeech() { status.text = "İşliyorum..." }
+                      override fun onEndOfSpeech() {
+                          orb.durum = OrbView.Durum.DUSUNUYOR
+                          status.text = "Düşünüyorum..."
+                      }
                       override fun onPartialResults(p: Bundle?) {}
                       override fun onEvent(t: Int, p: Bundle?) {}
                       override fun onError(e: Int) {
+                          orb.durum = OrbView.Durum.BOSTA
                           if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                               surekliDegistir(false)
                               status.text = "Mikrofon izni yok"
                               return
                           }
-                          status.text = "Anlayamadım"
+                          status.text = "Dokun ve konuş"
                           if (surekli) handler.postDelayed({ dinle() }, 700)
                       }
                       override fun onResults(res: Bundle?) {
                           val text = res?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
-                          status.text = "Hazır"
-                          val cevap = try { isle(text) } catch (e: Exception) { "Bir hata oldu." }
-                          result.text = "Sen: $text\n\nAsistan: $cevap"
+                          val cevap = try { isle(text) } catch (e: Exception) { "Bir şeyler ters gitti, tekrar dener misin?" }
+                          result.text = "“$text”\n\n$cevap"
                           if (cevap.isNotEmpty()) {
-                              tts.speak(cevap, TextToSpeech.QUEUE_FLUSH, null, "u")
-                          } else if (surekli) dinle()
+                              konus(cevap)
+                          } else {
+                              orb.durum = OrbView.Durum.BOSTA
+                              if (surekli) dinle()
+                          }
                       }
                   })
                   recognizer = r
@@ -237,6 +322,21 @@ jobs:
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
                   r.startListening(i)
+              }
+
+              private fun sec(vararg s: String): String = s.random()
+
+              private fun saatSoyle(): String {
+                  val k = Calendar.getInstance()
+                  val h = k.get(Calendar.HOUR_OF_DAY)
+                  val m = k.get(Calendar.MINUTE)
+                  val s = when {
+                      m == 0 -> "tam $h"
+                      m == 30 -> "$h buçuk"
+                      m < 10 -> "$h sıfır $m"
+                      else -> "$h $m"
+                  }
+                  return "Saat şu an $s."
               }
 
               // ---------- KOMUTLAR ----------
@@ -247,10 +347,10 @@ jobs:
 
                   if ("dinlemeyi kapat" in q || q == "dur" || q == "sus") {
                       surekliDegistir(false)
-                      return "Dinlemeyi kapattım."
+                      return "Tamam, dinlemeyi kapattım. İstediğin zaman çağır."
                   }
                   if ("neler yapabilirsin" in q || "yardım" in q) {
-                      return "Şunları yapabilirim: uygulama aç, kişi ara, alarm kur, sayaç kur, fener aç kapat, sesi artır azalt, google'da ara, youtube'da ara, pil durumu, saat ve tarih."
+                      return "Uygulama açabilirim, birini arayabilirim, alarm ve sayaç kurabilirim. Feneri ve sesi de yönetirim. İnternette ya da YouTube'da arama yapabilirim. İstersen sadece sohbet de ederiz."
                   }
                   if ("fener" in q) {
                       val kapat = "kapat" in q || "söndür" in q || "kapa" in q
@@ -268,17 +368,19 @@ jobs:
                                   AudioManager.FLAG_SHOW_UI
                               )
                           }
-                          return if (artir) "Ses artırıldı." else "Ses azaltıldı."
+                          return if (artir) sec("Sesi biraz yükselttim.", "Tamamdır, ses yükseldi.")
+                          else sec("Sesi biraz kıstım.", "Tamamdır, ses azaldı.")
                       }
                   }
                   if ("sayaç" in q || "zamanlayıcı" in q || "geri sayım" in q) {
-                      val n = Regex("\\d+").find(q)?.value?.toIntOrNull() ?: return "Kaç dakika olsun?"
+                      val n = Regex("\\d+").find(q)?.value?.toIntOrNull() ?: return "Kaç dakikalık olsun?"
                       val sn = if ("saniye" in q) n else n * 60
                       val i = Intent(AlarmClock.ACTION_SET_TIMER)
                       i.putExtra(AlarmClock.EXTRA_LENGTH, sn)
                       i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                       startActivity(i)
-                      return "Sayaç kuruldu."
+                      val metin = if ("saniye" in q) "$n saniyelik" else "$n dakikalık"
+                      return "Tamamdır, $metin sayaç başladı."
                   }
                   if ("alarm" in q) {
                       var h: Int
@@ -289,28 +391,27 @@ jobs:
                           m = eslesme.groupValues[2].toInt()
                       } else {
                           h = Regex("\\d{1,2}").find(q)?.value?.toIntOrNull()
-                              ?: return "Saat kaçta? Örneğin: alarm kur 7 30"
+                              ?: return "Alarmı saat kaça kurayım?"
                           m = if ("buçuk" in q) 30 else 0
                       }
                       if (("akşam" in q || "öğleden sonra" in q || "gece" in q) && h < 12) h += 12
-                      if (h > 23 || m > 59) return "Saati anlayamadım."
+                      if (h > 23 || m > 59) return "Saati tam anlayamadım, bir daha söyler misin?"
                       val i = Intent(AlarmClock.ACTION_SET_ALARM)
                       i.putExtra(AlarmClock.EXTRA_HOUR, h)
                       i.putExtra(AlarmClock.EXTRA_MINUTES, m)
                       i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                       startActivity(i)
-                      return "Alarm saat $h ve $m için kuruldu."
+                      val s = if (m == 0) "$h" else "$h $m"
+                      return "Tamamdır, alarmı saat $s için kurdum."
                   }
                   if (kelimeler.any { it.startsWith("pil") } || "şarj" in q || "batarya" in q) {
                       val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
                       val p = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                      return "Pil yüzde $p."
+                      return if (p < 20) "Pilin yüzde $p. Şarja takmayı unutma." else "Pilin yüzde $p."
                   }
-                  if ("saat" in q) {
-                      return "Saat " + SimpleDateFormat("HH:mm", tr).format(Date())
-                  }
+                  if ("saat" in q) return saatSoyle()
                   if ("tarih" in q || "bugün" in q || "hangi gün" in q) {
-                      return SimpleDateFormat("d MMMM yyyy EEEE", tr).format(Date())
+                      return "Bugün " + SimpleDateFormat("d MMMM EEEE", tr).format(Date()) + "."
                   }
 
                   val aramaSonu = son == "ara" || son == "araştır" || son == "arat"
@@ -318,26 +419,26 @@ jobs:
                       val t = temizle(q, "youtube'da", "youtube da", "youtubeda", "youtube'de", "youtube", "araştır", "ara")
                       if (t.isEmpty()) return "Ne arayayım?"
                       git("https://www.youtube.com/results?search_query=" + Uri.encode(t))
-                      return "YouTube'da aranıyor."
+                      return sec("Tamam, YouTube'da $t için bakıyorum.", "Hemen YouTube'da $t arıyorum.")
                   }
                   if ("google" in q || son == "araştır" || "internette" in q) {
                       val t = temizle(q, "google'da", "google da", "googleda", "google", "internette", "araştır", "ara")
                       if (t.isEmpty()) return "Ne arayayım?"
                       git("https://www.google.com/search?q=" + Uri.encode(t))
-                      return "Aranıyor."
+                      return sec("Tamam, $t diye aratıyorum.", "Hemen bakıyorum, $t aranıyor.")
                   }
 
-                  if (("wifi" in q || "wi-fi" in q || "wi fi" in q) ) {
+                  if ("wifi" in q || "wi-fi" in q || "wi fi" in q) {
                       startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-                      return "Wi-Fi ayarları açıldı."
+                      return "Wi-Fi ayarlarını açtım."
                   }
                   if ("bluetooth" in q) {
                       startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                      return "Bluetooth ayarları açıldı."
+                      return "Bluetooth ayarlarını açtım."
                   }
                   if (q == "ayarları aç" || q == "ayarlar" || q == "ayarlar aç") {
                       startActivity(Intent(Settings.ACTION_SETTINGS))
-                      return "Ayarlar açıldı."
+                      return "Ayarları açıyorum."
                   }
 
                   if (son == "ara" && kelimeler.size > 1) {
@@ -347,9 +448,27 @@ jobs:
                       return uygulamaAc(kelimeler.dropLast(1).joinToString(" "))
                   }
 
-                  if ("merhaba" in q || "selam" in q) return "Merhaba Ümit, emret."
-                  if ("nasılsın" in q) return "İyiyim, teşekkür ederim."
-                  return "Anlayamadım: $text. Neler yapabilirsin diye sorabilirsin."
+                  // sohbet
+                  if ("günaydın" in q) return sec("Günaydın Ümit! Güzel bir gün olsun.", "Günaydın! Umarım iyi uyumuşsundur.")
+                  if ("iyi geceler" in q) return sec("İyi geceler Ümit, tatlı rüyalar.", "İyi geceler, dinlen bakalım.")
+                  if ("teşekkür" in q || "sağ ol" in q || "sağol" in q) return sec("Rica ederim, ne demek!", "Her zaman, Ümit.")
+                  if ("nasılsın" in q) return sec("İyiyim, sorduğun için sağ ol! Sen nasılsın?", "Gayet iyiyim, enerjim yerinde. Sen nasılsın?")
+                  if ("adın ne" in q || "kimsin" in q || "ismin ne" in q) {
+                      return "Ben senin sesli asistanınım. Telefonu sesinle yönetebilmen için buradayım."
+                  }
+                  if ("fıkra" in q || "espri" in q || "şaka" in q) {
+                      return sec(
+                          "Temel'e sormuşlar, neden saat takmıyorsun? Demiş ki, zaman zaten geçiyor, ben ne yapayım.",
+                          "Bilgisayar neden hiç üşümez? Çünkü her zaman Windows'u açıktır.",
+                          "Adamın biri telefona sormuş, neden hep şarjda duruyorsun? Telefon demiş ki, sensiz yaşayamıyorum."
+                      )
+                  }
+                  if ("merhaba" in q || "selam" in q) return sec("Merhaba Ümit! Nasıl yardımcı olabilirim?", "Selam Ümit, buradayım. Ne yapalım?")
+                  return sec(
+                      "Tam anlayamadım, bir daha söyler misin?",
+                      "Bunu çıkaramadım. Başka türlü söyleyebilir misin?",
+                      "Hmm, anlayamadım. Neler yapabildiğimi sorabilirsin."
+                  )
               }
 
               private fun temizle(q: String, vararg silinecek: String): String {
@@ -367,9 +486,9 @@ jobs:
                       val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
                       val id = cm.cameraIdList.firstOrNull {
                           cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-                      } ?: return "Bu telefonda fener yok."
+                      } ?: return "Bu telefonda fener görünmüyor."
                       cm.setTorchMode(id, ac)
-                      if (ac) "Fener açıldı." else "Fener kapandı."
+                      if (ac) sec("Tamamdır, fener yandı.", "Feneri açtım.") else sec("Fener söndü.", "Feneri kapattım.")
                   } catch (e: Exception) {
                       "Feneri çalıştıramadım."
                   }
@@ -388,7 +507,7 @@ jobs:
                       return numaraAra(rakam, rakam)
                   }
                   if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-                      return "Rehber izni yok."
+                      return "Rehbere erişim iznim yok."
                   }
                   val aday = adayIsimler(isim)
                   val liste = ArrayList<Pair<String, String>>()
@@ -419,7 +538,7 @@ jobs:
                           if (bulunan != null) break
                       }
                   }
-                  val b = bulunan ?: return "$isim adında kimseyi bulamadım."
+                  val b = bulunan ?: return "Rehberde $isim diye birini bulamadım."
                   return numaraAra(b.second, b.first)
               }
 
@@ -430,7 +549,8 @@ jobs:
                       Uri.parse("tel:" + Uri.encode(no))
                   )
                   startActivity(i)
-                  return "$ad aranıyor."
+                  val g = ad.replaceFirstChar { it.titlecase(tr) }
+                  return sec("Tamam, $g aranıyor.", "Hemen $g'ı arıyorum.")
               }
 
               private fun uygulamaAc(isim: String): String {
@@ -447,11 +567,11 @@ jobs:
                           val i = pm.getLaunchIntentForPackage(r.activityInfo.packageName)
                           if (i != null) {
                               startActivity(i)
-                              return "${r.loadLabel(pm)} açılıyor."
+                              return sec("Tamamdır, ${r.loadLabel(pm)} açılıyor.", "${r.loadLabel(pm)} hemen geliyor.")
                           }
                       }
                   }
-                  return "$isim uygulamasını bulamadım."
+                  return "$isim uygulamasını telefonda bulamadım."
               }
 
               override fun onDestroy() {
@@ -462,6 +582,236 @@ jobs:
               }
           }
           EOF_3
+          mkdir -p app/src/main/java/com/umit/asistan
+          cat > app/src/main/java/com/umit/asistan/OrbView.kt <<'EOF_4'
+          package com.umit.asistan
+
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.LinearGradient
+          import android.graphics.Paint
+          import android.graphics.Path
+          import android.graphics.RadialGradient
+          import android.graphics.Shader
+          import android.view.View
+          import kotlin.math.PI
+          import kotlin.math.abs
+          import kotlin.math.max
+          import kotlin.math.min
+          import kotlin.math.sin
+
+          class OrbView(context: Context) : View(context) {
+
+              enum class Durum { BOSTA, DINLIYOR, DUSUNUYOR, KONUSUYOR }
+
+              var durum = Durum.BOSTA
+              private var seviye = 0f
+              private var mik = 0f
+              private var t = 0f
+              private var son = 0L
+              private val boya = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val halka = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val cubuk = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val kor = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val yol = Path()
+              private var arka: Shader? = null
+              private var parlama: Shader? = null
+              private var govde: Shader? = null
+              private var cx = 0f
+              private var cy = 0f
+              private var r0 = 0f
+
+              private val dalgaRenk = intArrayOf(
+                  0x88B71C1C.toInt(), 0x88E64A19.toInt(), 0x88FF9100.toInt(), 0x77FFD54F.toInt()
+              )
+
+              fun mikSeviyesi(rms: Float) {
+                  val v = ((rms + 2f) / 12f).coerceIn(0f, 1f)
+                  mik = max(mik, v)
+              }
+
+              override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+                  super.onSizeChanged(w, h, ow, oh)
+                  cx = w / 2f
+                  cy = h * 0.36f
+                  r0 = min(w, h) * 0.17f
+                  arka = LinearGradient(
+                      0f, 0f, 0f, h.toFloat(),
+                      intArrayOf(0xFF000000.toInt(), 0xFF1A0505.toInt(), 0xFF3A0A05.toInt()),
+                      floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP
+                  )
+                  parlama = RadialGradient(
+                      cx, cy, r0 * 2.4f,
+                      intArrayOf(0x99FF6D00.toInt(), 0x00FF6D00),
+                      null, Shader.TileMode.CLAMP
+                  )
+                  govde = RadialGradient(
+                      cx - r0 * 0.3f, cy - r0 * 0.3f, r0 * 1.5f,
+                      intArrayOf(
+                          0xFFFFF59D.toInt(), 0xFFFFB300.toInt(), 0xFFFF6D00.toInt(),
+                          0xFFB71C1C.toInt(), 0xFF5D0A0A.toInt()
+                      ),
+                      floatArrayOf(0f, 0.25f, 0.55f, 0.85f, 1f), Shader.TileMode.CLAMP
+                  )
+              }
+
+              override fun onDraw(c: Canvas) {
+                  val w = width.toFloat()
+                  val h = height.toFloat()
+                  val now = System.nanoTime()
+                  val dt = if (son == 0L) 0.016f else min(0.05f, (now - son) / 1e9f)
+                  son = now
+                  t += dt
+                  mik *= 0.94f
+
+                  val hedef = when (durum) {
+                      Durum.BOSTA -> 0.10f + 0.04f * sin(t * 1.6f)
+                      Durum.DINLIYOR -> 0.22f + mik * 0.8f + 0.04f * sin(t * 3f)
+                      Durum.DUSUNUYOR -> 0.35f + 0.12f * sin(t * 7f)
+                      Durum.KONUSUYOR -> 0.40f + 0.22f * abs(sin(t * 5.3f)) * abs(sin(t * 1.9f + 1f)) + 0.08f * sin(t * 12f)
+                  }
+                  seviye += (hedef - seviye) * min(1f, dt * 7f)
+
+                  // arka plan
+                  boya.shader = arka
+                  c.drawRect(0f, 0f, w, h, boya)
+                  boya.shader = null
+
+                  // kıvılcımlar
+                  for (k in 0 until 18) {
+                      val hiz = 0.10f + (k % 5) * 0.045f
+                      val p = (t * hiz + k * 0.37f) % 1f
+                      val x = ((k * 0.137f) % 1f) * w + sin(t + k) * 14f
+                      val y = h * (1f - p * 0.75f)
+                      kor.color = Color.argb(((1f - p) * 200).toInt(), 255, if (k % 2 == 0) 160 else 214, 40)
+                      c.drawCircle(x, y, 2f + (k % 3) * 1.6f, kor)
+                  }
+
+                  // dalgalar
+                  val tp = 2f * PI.toFloat()
+                  for (i in 0 until 4) {
+                      val taban = h * (0.66f + i * 0.055f)
+                      val genlik = h * (0.012f + 0.055f * seviye) * (1f + i * 0.35f)
+                      val frek = tp / (w * (0.55f + i * 0.18f))
+                      val hiz = 1.2f + i * 0.5f
+                      val faz = i * 1.7f
+                      yol.reset()
+                      yol.moveTo(0f, h)
+                      var x = 0f
+                      while (x <= w + 12f) {
+                          val y = taban +
+                              sin(x * frek + t * hiz + faz) * genlik +
+                              sin(x * frek * 2.1f - t * hiz * 0.7f) * genlik * 0.35f
+                          yol.lineTo(x, y)
+                          x += 12f
+                      }
+                      yol.lineTo(w, h)
+                      yol.close()
+                      boya.color = dalgaRenk[i]
+                      c.drawPath(yol, boya)
+                  }
+
+                  // küre
+                  val olcek = 1f + 0.18f * seviye + 0.03f * sin(t * 2f)
+                  c.save()
+                  c.scale(olcek, olcek, cx, cy)
+                  boya.shader = parlama
+                  c.drawCircle(cx, cy, r0 * 2.4f, boya)
+                  boya.shader = govde
+                  c.drawCircle(cx, cy, r0, boya)
+                  boya.shader = null
+                  c.restore()
+
+                  // halkalar
+                  if (durum != Durum.BOSTA) {
+                      halka.style = Paint.Style.STROKE
+                      halka.strokeWidth = 3f
+                      for (k in 0 until 3) {
+                          val p = (t * 0.55f + k / 3f) % 1f
+                          halka.color = Color.argb(((1f - p) * 150).toInt(), 255, 152, 0)
+                          c.drawCircle(cx, cy, r0 * olcek * (1.05f + p * 1.5f), halka)
+                      }
+                  }
+
+                  // sembol: ses çubukları
+                  cubuk.color = Color.argb(235, 255, 255, 255)
+                  cubuk.strokeWidth = r0 * 0.13f
+                  cubuk.strokeCap = Paint.Cap.ROUND
+                  for (k in 0 until 5) {
+                      val dx = (k - 2) * r0 * 0.26f * olcek
+                      val hh = min(r0 * 0.7f, r0 * (0.12f + 0.55f * seviye * (0.4f + 0.6f * abs(sin(t * 5f + k * 1.3f))))) * olcek
+                      c.drawLine(cx + dx, cy - hh, cx + dx, cy + hh, cubuk)
+                  }
+
+                  postInvalidateOnAnimation()
+              }
+          }
+          EOF_4
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_launcher_fg.xml <<'EOF_5'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:pathData="M54,22 C54,22 75,41 75,60 C75,72 66,82 54,82 C42,82 33,72 33,60 C33,50 39,44 43,37 C44,43 47,47 50,48 C50,39 51,30 54,22 Z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:startX="54" android:startY="82"
+                          android:endX="54" android:endY="22"
+                          android:type="linear">
+                          <item android:offset="0" android:color="#FFD50000" />
+                          <item android:offset="0.5" android:color="#FFFF6D00" />
+                          <item android:offset="1" android:color="#FFFFD54F" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+              <path android:pathData="M46,62 L46,70" android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" />
+              <path android:pathData="M54,55 L54,76" android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" />
+              <path android:pathData="M62,60 L62,72" android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" />
+          </vector>
+          EOF_5
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_launcher_bg.xml <<'EOF_6'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:pathData="M0,0h108v108h-108z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:startX="54" android:startY="0"
+                          android:endX="54" android:endY="108"
+                          android:type="linear">
+                          <item android:offset="0" android:color="#FF000000" />
+                          <item android:offset="1" android:color="#FF4A0A05" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+          </vector>
+          EOF_6
+          mkdir -p app/src/main/res/mipmap-anydpi
+          cat > app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'EOF_7'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_launcher_bg" />
+              <item android:drawable="@drawable/ic_launcher_fg" />
+          </layer-list>
+          EOF_7
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF_8'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_bg" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          EOF_8
           gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
