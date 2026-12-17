@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 9
-                  versionName = "6.0"
+                  versionCode = 10
+                  versionName = "6.1"
               }
               signingConfigs {
                   getByName("debug") {
@@ -387,9 +387,6 @@ jobs:
                       val wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "SesliAsistan::WakeScreen")
                       wl.acquire(4000L)
                   } catch (_: Exception) {}
-                  if (kalan.length < 2) {
-                      tts?.speak("Efendim Ümit?", TextToSpeech.QUEUE_FLUSH, null, "wake")
-                  }
                   val launch = Intent(this, MainActivity::class.java).apply {
                       flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
                       putExtra("from_wake", true)
@@ -408,14 +405,9 @@ jobs:
                       val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
                       if (sustur && !sesKisildi) {
                           orjMuzikSes = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                          am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
-                          am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_MUTE, 0)
-                          am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_MUTE, 0)
+                          am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
                           sesKisildi = true
                       } else if (!sustur && sesKisildi) {
-                          am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
-                          am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_UNMUTE, 0)
-                          am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_UNMUTE, 0)
                           if (orjMuzikSes >= 0) am.setStreamVolume(AudioManager.STREAM_MUSIC, orjMuzikSes, 0)
                           sesKisildi = false
                       }
@@ -432,7 +424,8 @@ jobs:
                       val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
                       r.setRecognitionListener(object : RecognitionListener {
                           override fun onReadyForSpeech(params: Bundle?) {
-                              bildirimGuncelle("Sessiz beklemede: “Hey Android” de...")
+                              handler.postDelayed({ bipSustur(false) }, 220L)
+                              bildirimGuncelle("Dinleniyor: “Hey Android” de...")
                           }
                           override fun onBeginningOfSpeech() {}
                           override fun onRmsChanged(rmsdB: Float) {}
@@ -448,6 +441,7 @@ jobs:
                               }
                           }
                           override fun onError(error: Int) {
+                              bipSustur(false)
                               if (!aktif || uyandiriliyor) return
                               if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                                   bildirimGuncelle("Mikrofon izni yok — uygulamadan izin ver")
@@ -755,7 +749,7 @@ jobs:
                   if (gerekli.any { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) {
                       requestPermissions(gerekli, 1)
                   }
-                  uyandirmaModu = sp().getBoolean("arka_plan_aktif", false)
+                  uyandirmaModu = sp().getBoolean("arka_plan_aktif", true)
                   if (sp().getBoolean("surekli_otomatik", false)) {
                       surekli = true
                       surekliBtn.text = "Sürekli dinle: AÇIK"
@@ -814,12 +808,16 @@ jobs:
               override fun onPause() {
                   super.onPause()
                   onde = false
-                  if (uyandirmaModu) {
+                  val arkaPlanAcik = uyandirmaModu || sp().getBoolean("arka_plan_aktif", false)
+                  if (arkaPlanAcik) {
+                      uyandirmaModu = true
                       try { recognizer?.destroy() } catch (_: Exception) {}
                       recognizer = null
+                      bipSusturMain(false)
                       wakeServisBaslat()
                   } else {
                       try { recognizer?.cancel() } catch (_: Exception) {}
+                      bipSusturMain(false)
                   }
                   orb.durum = OrbView.Durum.BOSTA
               }
@@ -925,7 +923,7 @@ jobs:
 
               private fun surekliDegistir(v: Boolean) {
                   surekli = v
-                  if (v) uyandirmaModu = false
+                  if (v) uyandirmaModu = sp().getBoolean("arka_plan_aktif", false)
                   surekliBtn.text = if (v) "Sürekli dinle: AÇIK" else "Sürekli dinle: KAPALI"
                   handler.removeCallbacksAndMessages(null)
                   if (v) {
@@ -983,6 +981,7 @@ jobs:
                   val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
                   r.setRecognitionListener(object : RecognitionListener {
                       override fun onReadyForSpeech(p: Bundle?) {
+                          handler.postDelayed({ bipSusturMain(false) }, 200L)
                           orb.durum = if (uyandirmaModu && !surekli) OrbView.Durum.BOSTA else OrbView.Durum.DINLIYOR
                           status.text = when {
                               devam != null -> "Dinliyorum (cevap bekliyorum)..."
@@ -1127,7 +1126,7 @@ jobs:
                   }
 
                   val swBip = ekleSwitch("Dinleme bip sesini sustur (dirit sesi yok)", "sessiz_bip", true)
-                  val swArka = ekleSwitch("Arka planda “Hey Android” dinle", "arka_plan_aktif", false)
+                  val swArka = ekleSwitch("Arka planda “Hey Android” dinle", "arka_plan_aktif", true)
                   val swSurekli = ekleSwitch("Açılışta sürekli dinlemeyi başlat", "surekli_otomatik", false)
                   val swDirekt = ekleSwitch("Mesajları sormadan direkt gönder", "direkt_mesaj", true)
                   val swTts = ekleSwitch("Cevapları sesli oku (TTS)", "sesli_yanit", true)
@@ -1185,7 +1184,7 @@ jobs:
                   layout.addView(izinSatir)
 
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v6.0)")
+                      .setTitle("Asistan Ayarları (v6.1)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
