@@ -291,10 +291,9 @@ jobs:
                   }
 
                   val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
-                  val openIntent = Intent(this, MainActivity::class.java).apply {
-                      flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                      putExtra("from_wake", true)
-                  }
+                  val openIntent = Intent(this, MainActivity::class.java)
+                  openIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                  openIntent.putExtra("from_wake", true)
                   val openPi = PendingIntent.getActivity(this, 0, openIntent, piFlags)
                   val stopIntent = Intent(this, WakeWordService::class.java).apply { action = ACTION_STOP }
                   val stopPi = PendingIntent.getService(this, 1, stopIntent, piFlags)
