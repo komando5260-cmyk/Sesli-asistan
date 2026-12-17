@@ -16,6 +16,7 @@ jobs:
           gradle-version: 8.7
       - name: Projeyi olustur ve derle
         run: |
+          echo 'MIIKZgIBAzCCChAGCSqGSIb3DQEHAaCCCgEEggn9MIIJ+TCCBcAGCSqGSIb3DQEHAaCCBbEEggWtMIIFqTCCBaUGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFF7na0CcWyCBOZ4P/YR6iX/XlsLkAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ1SYIONnvYuLMEHnjSRURqASCBNA/+BpIqvDDm9qkwDbhyqKHMgAUJSe6r+Y7mTMrXUihm8MN7Tgumv2PvxdPm/39WcTbyQgYcE5EIPe+UorF83EOVxs4Xe9+JaQYzftvjBzZ/FVprzIo6H6glWVLYSOKnQ/tcA9nI0dviUi1paow5m/yT2qmQyoTEhrJkY5TrHlyePj+DRMtptFGam3ytAhbpg/zq+OOoI8GVDxdcmiIRBU7F6Ad4Qv0kkD53WViD7e4CjvRWCSmDbfrJ3p+cTNJxSmwNXM4EbWQwNVgkvk02nCdf9JVFowxt7V2w8rIHKI9POlM0OO3KKQpMt7nryj025aYnHtGNrrqzPR/XDDY+BROTte4k1lLiuBOxifOmLRAXU2/Bey81ICJ2lcZt1cPJbA8F+7ZtcRQW9boeT1eA+I0K3ZI9qX1ZyFJuxoS8VKZ+TzHrl13VqSUQB/MOUyfw8Nl56A3f+GU1OjenRfx+xSD7ufYOZiopTicykY6B+Sfr+VxF2PkN9MnRTPswnV53n/X5lN+30bCnPuAYX621KWD6UWrsr8PVLc+2S+OdMGnNzQDbE9dTGO/nvYPa9GLOLe1ajtp5BnCN9+vgLKIHo6rb6rMC3XtDUbe3A5t0oQjTzcLCPMJOI4uX6HX1dCWJJFw7QxuEKDRjnbx6ZyqqNNzCtriNfMtT3kjTZ8PzQcj3BpWFqI7ZUD77HzFgd3HhUNRr8vN4+WUN2Gx/bObSAIr7Rqe7KwwwnY8bj4wQYU9oIQcEiYlvye1C6471saKT5RWFUQpRinNsT1+dfhfW1iLNtESiGiz/JB69u/VqvaO2kpikj4BldlwD2FFjEshfiyVxH5u++5qhB+wKJ9XshFezDR7+TICqp6/R61zEPNMpnPwvHFK0LhojoaTq5R5UHnExSN7wu1EoXB2p6dbmZpVLT0zGjJJaOkniG8cEvwgqdo/+kmbtrK1IO7GDtbVXd3Kg7RKiWf2z9jdoM7vlnEKzep+n1CDJWMLDuLYsULpu8Hw2TN4Ku8AFD4dADhgo5HmlGL067CbKpXY8gbvAGer2Ta+1C6Xr3ZVa2SB45yfFZZYamRONBSTz16HK+A9iMCPRZpK/6uvHUDzT2Utlq+e4k3UrJj+h7/YidmcBCPrSdD+tWobFJ4Xscs8mz2HZvTwsjAwDcC5icx+sPsc4TdhRCLXwKN1vBFsB+lG5e/P6Cn5UFBKWhotRud07NW7iYEX9ImUI6JgaV/1iHh+P/HV1dLHauy/2KQQB387/m0EQ+8aRlaRT8KACULFE5hGQIvZWrC2J5Bpe+Vuz8UdziTiC/3OZaCBWpu3z9ph+Ftxz9O2029/KRlodcW0LJmcF7ez6f2Gq/WPakzilBFnGPHl4BZpt2HBhkl+Rzm5m4abSxZHSNzVHtRWz0pTCyrSgSP4a4D1w88UZhq216Nd63yQQ91nZwc8FMJbyU1dBq+5/vj5dWjN9ru7QNpGZ3NpXgzMQ4+JeOwh+QDmqcnK5hGw/EW2DNEi0PMRbbQbGOU3gRwE6sja021dGalEglCr24UNbyacxZWtVzFKykg4806V2oEooVHBVHyXein4LjyP+miaGJCz4NOnjo1iKTAYFhEYnWTq/7Q6v08xPhN0FW1KfkHPzjVsEUi0Exi/ZCRKyTFSMC0GCSqGSIb3DQEJFDEgHh4AYQBuAGQAcgBvAGkAZABkAGUAYgB1AGcAawBlAHkwIQYJKoZIhvcNAQkVMRQEElRpbWUgMTc5NzQ5NzExOTI2ODCCBDEGCSqGSIb3DQEHBqCCBCIwggQeAgEAMIIEFwYJKoZIhvcNAQcBMGYGCSqGSIb3DQEFDTBZMDgGCSqGSIb3DQEFDDArBBRfLFBPleBh5QJgxsPp8gQ1vAFtlQICJxACASAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEJTfhLkFnM8o6oIUGtjT9pCAggOg3MJ+Hsrd9XYAGbEHqmAXhvkkdTFJJWjM9iYRj2qBlo+Ct2WiJf7xqhjEM0h+pJNxdlcOKmM+01TMZL8tzfO0HqvRgoEuYLuw64duaSZ7g5ek8WcTddPlsG6Kz6RZ2oL6jB746/LiVBIRKF0ud8uSLCe9WvGRiLkgjBbSN+u2YjwRVC4/hEGiocAfHNgfwyjfhQKVTwzbYunyFvfyyN5mkuURD720mIdmIGj3dWf/6wPkXZOqly0YCrWUVtSGysuFtyWHo8jHWhpuMm/m6XCf0AKA+5FguhvodWB4kNmYjcDbGE0mqYdcAuj+5YM3oKX+HdH7gpQTLFRdfxqvwEucevsqrwMCfU33XowhwfmTg3AnVFn7rZBheBqt/dAUEZ41tji64I7Hdwuw3BFSUlZ5tQ5wmgyaSoWP1+ShbOyijuBbuQFMULh8/QPVsnV9HXWIeqaVYucenjRZOaP6W7lCAAzqsEeCDuaDTPNICj1t8vBaerm+Zpt/A29oo661DM6p2RS3j1TPfMBlEejqzvZezE99rg/lS5YX9XdXr3SQmi8S8fYVvwahhYFu1tstauWt7HocUYFo9U/yDRPkzrO3bFjoiiNJvyeAMOMpevLhFtS7F6socdsqL0YCZEUNRQWNfqWutab9bEcXJb2k6jC6Mp05EEjje2oQnH7Aps3to+b5v8DZxynSNJW+DGoXUFb44QdxGG/Nm303ewz66bhgnQrzz/Bf+DuxPBatwh56aXxJYC/klB7y9s7E4SJMf22i0T55NlYSzLBkcZw9zd2yb0E1zNhqp3bY2OruxaK1Gh9GfjHL1ZICFUuFslFMoha6x7/mFyd9whqdCH/O4EM1RjAqhHy0PEsqE1/hHPQt/RJt8ZfbO0zvFaYU0tO0EVb4Au1jI0qqGraau4PTq5fKZsULFlAUh7X+s4+YFO0fF1Oza1jv+c66tS8amIRzF87+PqCwmviZZpjYkgqTpsnH64/ihSQCyMV6jByooC28NOKO2qHJ3bRGWuoNs8m1pXFIO6ByUPmf2RFP+efZ2b6FCmZPjTBex99JD/2BlKUV8+SG3UPMJIb7F6cxKd9D2zKTaDbFY+OXa+eYOg1OvYQVMRwDsg30upnOVQCssZNE0fQn4yOhVbwDPEPg1Gv3ymsEBOZZJh+h62hlpDFOjk56tC3z2tlDe2zoKVBhAryCcCofxrih3VzMvvwGlXeQ2H6tlTdr4YrAvxBrg/lfGxtNmDBNMDEwDQYJYIZIAWUDBAIBBQAEINPzJkVEL0QgJwNzqgHyvM2XLw2qFQhqLbWMBPM6OM84BBTRfFe6+AvPwWhJ0BxwTAhO8UP4WAICJxA=' | base64 -d > debug.keystore
           cat > settings.gradle.kts <<'EOF_0'
           pluginManagement {
               repositories { google(); mavenCentral(); gradlePluginPortal() }
@@ -41,6 +42,14 @@ jobs:
                   targetSdk = 34
                   versionCode = 1
                   versionName = "1.0"
+              }
+              signingConfigs {
+                  getByName("debug") {
+                      storeFile = file("../debug.keystore")
+                      storePassword = "android"
+                      keyAlias = "androiddebugkey"
+                      keyPassword = "android"
+                  }
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
