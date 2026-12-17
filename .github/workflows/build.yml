@@ -1083,13 +1083,16 @@ jobs:
                       devam = { cevap ->
                           val c = yaziyaSayiCevir(cevap.lowercase(tr))
                           val m = Regex("\\d+").find(c)?.value?.toIntOrNull()
-                              ?: return@devam "Süreyi anlayamadım."
-                          val sn = when {
-                              "saat" in c -> m * 3600
-                              "saniye" in c -> m
-                              else -> m * 60
+                          if (m == null) {
+                              "Süreyi anlayamadım."
+                          } else {
+                              val sn = when {
+                                  "saat" in c -> m * 3600
+                                  "saniye" in c -> m
+                                  else -> m * 60
+                              }
+                              sayacBaslat(sn, "Sayaç")
                           }
-                          sayacBaslat(sn, "Sayaç")
                       }
                       return "Kaç dakikalık sayaç kurayım?"
                   }
