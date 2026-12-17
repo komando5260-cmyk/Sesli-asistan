@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 2
-                  versionName = "2.0"
+                  versionCode = 3
+                  versionName = "3.0"
               }
               signingConfigs {
                   getByName("debug") {
@@ -234,6 +234,7 @@ jobs:
           import android.Manifest
           import android.app.Activity
           import android.app.ActivityManager
+          import android.app.AlertDialog
           import android.bluetooth.BluetoothAdapter
           import android.content.Context
           import android.content.Intent
@@ -270,17 +271,21 @@ jobs:
           import android.speech.tts.UtteranceProgressListener
           import android.telecom.TelecomManager
           import android.telephony.SmsManager
+          import android.text.InputType
           import android.view.Gravity
           import android.view.KeyEvent
           import android.view.WindowManager
           import android.widget.Button
+          import android.widget.EditText
           import android.widget.FrameLayout
           import android.widget.HorizontalScrollView
           import android.widget.LinearLayout
           import android.widget.TextView
+          import org.json.JSONArray
           import org.json.JSONObject
           import java.net.HttpURLConnection
           import java.net.URL
+          import java.net.URLEncoder
           import java.text.SimpleDateFormat
           import java.util.Calendar
           import java.util.Date
@@ -305,6 +310,7 @@ jobs:
               private var sonMesajMetni: String? = null
 
               private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+              private fun sp() = getSharedPreferences("asistan", Context.MODE_PRIVATE)
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
@@ -338,6 +344,23 @@ jobs:
                   ust.addView(status)
                   kok.addView(ust, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
 
+                  // Sağ üst: Yapay Zeka & Otomatik Gönderme Ayarları butonu
+                  val ayarBtn = TextView(this)
+                  ayarBtn.text = "⚙"
+                  ayarBtn.textSize = 22f
+                  ayarBtn.setTextColor(0xFFFFE0B2.toInt())
+                  ayarBtn.gravity = Gravity.CENTER
+                  val abg = GradientDrawable()
+                  abg.shape = GradientDrawable.OVAL
+                  abg.setColor(0x44000000)
+                  abg.setStroke(dp(1), 0x88FFB74D.toInt())
+                  ayarBtn.background = abg
+                  ayarBtn.setOnClickListener { aiAyarlariGoster() }
+                  val alp = FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP or Gravity.END)
+                  alp.topMargin = dp(40)
+                  alp.marginEnd = dp(18)
+                  kok.addView(ayarBtn, alp)
+
                   result = TextView(this)
                   result.textSize = 17f
                   result.setTextColor(Color.WHITE)
@@ -358,10 +381,12 @@ jobs:
                       "Günlük özet" to "günlük özet",
                       "Hava durumu" to "hava durumu",
                       "Dolar kaç TL" to "dolar kaç lira",
+                      "Gece modu" to "gece modu",
                       "WhatsApp mesaj" to "whatsapp'tan mesaj gönder",
                       "7'ye alarm" to "sabah 7'ye alarm kur",
                       "Notlarım" to "notlarımı oku",
-                      "Alışveriş" to "alışveriş listemi oku"
+                      "Alışveriş" to "alışveriş listemi oku",
+                      "AI Ayarları" to "yapay zeka ayarları"
                   )
                   for ((etiket, komut) in hizli) {
                       val tv = TextView(this)
@@ -468,7 +493,18 @@ jobs:
               }
 
               private fun konus(t: String) {
-                  tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "u")
+                  if (isFinishing || isDestroyed) return
+                  val kisa = if (t.length > 550) t.take(550) + "..." else t
+                  tts.speak(kisa, TextToSpeech.QUEUE_FLUSH, null, "u")
+              }
+
+              private fun cevapGoster(t: String) {
+                  runOnUiThread {
+                      bekliyor = false
+                      if (isFinishing || isDestroyed) return@runOnUiThread
+                      result.text = t
+                      konus(t)
+                  }
               }
 
               private fun surekliDegistir(v: Boolean) {
@@ -578,6 +614,48 @@ jobs:
                   r.startListening(i)
               }
 
+              private fun aiAyarlariGoster() {
+                  val prefs = sp()
+                  val layout = LinearLayout(this)
+                  layout.orientation = LinearLayout.VERTICAL
+                  layout.setPadding(dp(20), dp(16), dp(20), dp(8))
+
+                  val bilgi = TextView(this)
+                  val waDurum = if (WhatsAppSendService.aktif) "AÇIK" else "KAPALI"
+                  bilgi.text = "Genel sorulara tam yapay zeka cevabı için ücretsiz Gemini API anahtarı ekleyebilirsin (Google AI Studio). Anahtar yoksa Türkçe Wikipedia özetleri kullanılır.\n\nWhatsApp Otomatik Gönderme: $waDurum"
+                  bilgi.textSize = 13f
+                  layout.addView(bilgi)
+
+                  val keyInput = EditText(this)
+                  keyInput.hint = "Gemini API Anahtarı (AIza...)"
+                  keyInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                  keyInput.setText(prefs.getString("gemini_key", ""))
+                  layout.addView(keyInput)
+
+                  val modelInput = EditText(this)
+                  modelInput.hint = "Model adı (varsayılan: gemini-2.5-flash-lite)"
+                  modelInput.setText(prefs.getString("gemini_model", "gemini-2.5-flash-lite"))
+                  layout.addView(modelInput)
+
+                  AlertDialog.Builder(this)
+                      .setTitle("Asistan & Yapay Zeka Ayarları")
+                      .setView(layout)
+                      .setPositiveButton("Kaydet") { _, _ ->
+                          val k = keyInput.text.toString().trim()
+                          val m = modelInput.text.toString().trim().ifEmpty { "gemini-2.5-flash-lite" }
+                          prefs.edit().putString("gemini_key", k).putString("gemini_model", m).apply()
+                          val mesaj = if (k.isEmpty()) "Ayarlar kaydedildi. Yapay zeka anahtarı temizlendi; Wikipedia kullanılacak."
+                          else "Yapay zeka anahtarı kaydedildi. Artık her soruyu sorabilirsin!"
+                          result.text = mesaj
+                          konus(mesaj)
+                      }
+                      .setNeutralButton("WhatsApp İzni") { _, _ ->
+                          startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                      }
+                      .setNegativeButton("Kapat", null)
+                      .show()
+              }
+
               private fun sec(vararg s: String): String = s.random()
 
               private val kategoriler = listOf(
@@ -611,9 +689,7 @@ jobs:
 
               private fun saatSoyle(): String {
                   val k = Calendar.getInstance()
-                  val h = k.get(Calendar.HOUR_OF_DAY)
-                  val m = k.get(Calendar.MINUTE)
-                  return "Saat şu an ${saatFormatla(h, m)}."
+                  return "Saat şu an ${saatFormatla(k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE))}."
               }
 
               private fun saatFormatla(h: Int, m: Int): String = when {
@@ -678,20 +754,57 @@ jobs:
                       finishAffinity()
                       return ""
                   }
+                  if ("yapay zeka ayar" in q || "api anahtar" in q || "gemini ayar" in q) {
+                      aiAyarlariGoster()
+                      return "Yapay zeka ayarlarını açtım."
+                  }
                   if ("otomatik gönder" in q || "whatsapp izin" in q || "erişilebilirlik aç" in q) {
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                       return "Erişilebilirlik ayarlarını açtım. Sesli Asistan Otomatik Gönderme servisini açarsan WhatsApp mesajlarını senin yerine gönder tuşuna basıp gönderebilirim."
                   }
                   if ("neler yapabilirsin" in q || "yardım" in q || "komutlar" in q) {
-                      return "WhatsApp veya SMS ile mesaj ve konum gönderme, etiketli ve günlü alarm kurma, sayaç ve hatırlatma, günlük özet, hava durumu, dolar ve euro kuru, alışveriş listesi, notlar, arama, uygulama açma, Bluetooth, Wi-Fi, parlaklık, ses, müzik kontrolü ve yol tarifi yapabilirim."
+                      return "WhatsApp ve SMS mesaj veya konum gönderme, etiketli ve günlü alarm, sayaç, rutin modlar (gece, sabah, araba, toplantı), günlük özet, özel hafıza, birim çevirme, döviz kuru, hava durumu, alışveriş listesi, notlar, arama, uygulama açma, Bluetooth, Wi-Fi, parlaklık, ses, müzik kontrolü ve Türkçe bilgi veya Gemini yapay zeka ile soru cevap yapabilirim."
                   }
+
+                  // RUTİNLER / MODLAR (Bixby / Alexa / Google Assistant tarzı)
+                  if ("gece modu" in q || "uyku modu" in q || "iyi geceler modu" in q) return rutinGece()
+                  if ("sabah modu" in q || "uyanma modu" in q) return rutinSabah()
+                  if ("toplantı modu" in q || "sinema modu" in q) return rutinToplanti()
+                  if ("araba modu" in q || "sürüş modu" in q) return rutinAraba()
 
                   // günlük özet / brifing
                   if ("günlük özet" in q || "sabah özeti" in q || "günü özetle" in q || "brifing" in q || "özet geç" in q) {
                       return gunlukOzet()
                   }
 
-                  // MESAJ & WHATSAPP (alarm/not gibi komutlardan ÖNCE kontrol edilir!)
+                  // ÖZEL HAFIZA ("park yerim B2 katı diye hatırla")
+                  if ("hafızamı temizle" in q || "hafızayı sil" in q || "hafızanı sıfırla" in q) {
+                      sp().edit().remove("hafiza").apply()
+                      return "Hafızamdaki bütün kayıtları sildim."
+                  }
+                  if ("hafızamda ne var" in q || "neyi hatırlıyorsun" in q || "hafızanı oku" in q || "neleri hatırlıyorsun" in q) {
+                      val h = sp().getString("hafiza", "") ?: ""
+                      return if (h.isBlank()) "Hafızamda henüz kayıtlı bir bilgi yok."
+                      else "Hafızamda şunlar var: " + h.trim().replace("\n", ". ") + "."
+                  }
+                  if (("park yerim" in q || "araba nerede" in q || "arabayı nereye" in q || "anahtarım nerede" in q) &&
+                      ("nerede" in q || "hangi" in q || "söyle" in q)
+                  ) {
+                      val h = sp().getString("hafiza", "") ?: ""
+                      val aranan = if ("park" in q || "araba" in q) "park" else "anahtar"
+                      val satir = h.lines().lastOrNull { aranan in it.lowercase(tr) }
+                      if (satir != null) return "Hatırladığım bilgi şöyle: $satir."
+                  }
+                  if (kelimeler.any { it.startsWith("hatırla") } && Regex("\\d+").find(q) == null) {
+                      val bilgi = temizle(q, "diye hatırla", "bunu hatırla", "şunu hatırla", "hatırlasana", "hatırla", "lütfen")
+                      if (bilgi.isNotEmpty()) {
+                          val eski = sp().getString("hafiza", "") ?: ""
+                          sp().edit().putString("hafiza", (eski + "\n" + bilgi).trim()).apply()
+                          return "Tamamdır, aklıma kaydettim: $bilgi."
+                      }
+                  }
+
+                  // MESAJ & WHATSAPP (alarm/not gibi komutlardan ÖNCE kontrol edilir)
                   val mesajFiil = kelimeler.any {
                       it in listOf(
                           "gönder", "göndersene", "gönderir", "gönderebilir", "at", "atsana", "atabilir",
@@ -721,6 +834,10 @@ jobs:
                       startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
                       return "E-posta yazma ekranını açtım."
                   }
+
+                  // BİRİM & SICAKLIK DÖNÜŞTÜRÜCÜ
+                  val birimSonuc = birimCevir(q)
+                  if (birimSonuc != null) return birimSonuc
 
                   // döviz kuru
                   if (("dolar" in q || "euro" in q || "avro" in q || "sterlin" in q) &&
@@ -854,33 +971,30 @@ jobs:
 
                   // notlar
                   if ("son notu sil" in q || "son notumu sil" in q) {
-                      val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
-                      val satirlar = (sp.getString("notlar", "") ?: "").lines().filter { it.isNotBlank() }
+                      val satirlar = (sp().getString("notlar", "") ?: "").lines().filter { it.isNotBlank() }
                       if (satirlar.isEmpty()) return "Silinecek notun yok."
                       val silinen = satirlar.last()
-                      sp.edit().putString("notlar", satirlar.dropLast(1).joinToString("\n")).apply()
+                      sp().edit().putString("notlar", satirlar.dropLast(1).joinToString("\n")).apply()
                       return "Son notunu sildim: $silinen."
                   }
                   if ("notları sil" in q || "notları temizle" in q || "notlarımı sil" in q) {
-                      getSharedPreferences("asistan", Context.MODE_PRIVATE).edit().remove("notlar").apply()
+                      sp().edit().remove("notlar").apply()
                       return "Bütün notlarını sildim."
                   }
                   if ("notlarım" in q || "notları oku" in q || "notları söyle" in q || "notlarımı oku" in q) {
-                      val n = getSharedPreferences("asistan", Context.MODE_PRIVATE).getString("notlar", "") ?: ""
+                      val n = sp().getString("notlar", "") ?: ""
                       return if (n.isBlank()) "Kayıtlı notun yok." else "Notların şöyle. " + n.trim().replace("\n", ". ")
                   }
                   if (q.startsWith("not al") || "not et" in q || q.startsWith("not yaz") || "not defterine" in q) {
                       val n = temizle(q, "not defterine", "not al", "not et", "not yaz", "şunu", "bunu")
                       if (n.isEmpty()) {
                           devam = { metin ->
-                              val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
-                              sp.edit().putString("notlar", (sp.getString("notlar", "") ?: "") + "\n" + metin).apply()
+                              sp().edit().putString("notlar", (sp().getString("notlar", "") ?: "") + "\n" + metin).apply()
                               "Tamam, not aldım: $metin."
                           }
                           return "Ne not alayım?"
                       }
-                      val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
-                      sp.edit().putString("notlar", (sp.getString("notlar", "") ?: "") + "\n" + n).apply()
+                      sp().edit().putString("notlar", (sp().getString("notlar", "") ?: "") + "\n" + n).apply()
                       return "Tamam, not aldım: $n."
                   }
 
@@ -978,8 +1092,8 @@ jobs:
                   }
 
                   // saat, tarih
-                  if ("saat" in q && !ayarVar) return saatSoyle()
-                  if (("tarih" in q || "bugün" in q || "hangi gün" in q) && !ayarVar) {
+                  if ("saat" in q && !ayarVar && kelimeler.size <= 4) return saatSoyle()
+                  if (("tarih" in q || "bugün günlerden" in q || "hangi gün" in q) && !ayarVar) {
                       return "Bugün " + SimpleDateFormat("d MMMM EEEE", tr).format(Date()) + "."
                   }
 
@@ -995,8 +1109,7 @@ jobs:
                       val t = temizle(q, "spotify'da", "spotify da", "spotifyda", "spotify", "araştır", "ara", "çal", "aç")
                       if (t.isNotEmpty()) {
                           try {
-                              val i = Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:" + Uri.encode(t)))
-                              startActivity(i)
+                              startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:" + Uri.encode(t))))
                               return "Spotify'da $t arıyorum."
                           } catch (_: Exception) {
                               git("https://open.spotify.com/search/" + Uri.encode(t))
@@ -1050,7 +1163,7 @@ jobs:
                       return uygulamaAc(kelimeler.dropLast(1).joinToString(" "))
                   }
 
-                  // sohbet
+                  // kısa sohbet
                   if ("günaydın" in q) return sec("Günaydın Ümit! Güzel bir gün olsun.", "Günaydın! Umarım iyi uyumuşsundur.")
                   if ("iyi geceler" in q) return sec("İyi geceler Ümit, tatlı rüyalar.", "İyi geceler, dinlen bakalım.")
                   if ("görüşürüz" in q || "hoşça kal" in q) return sec("Görüşürüz Ümit, ihtiyacın olursa buradayım.", "Hoşça kal, kendine iyi bak.")
@@ -1058,7 +1171,7 @@ jobs:
                   if ("nasılsın" in q) return sec("İyiyim, sorduğun için sağ ol! Sen nasılsın?", "Gayet iyiyim, enerjim yerinde. Sen nasılsın?")
                   if ("ne yapıyorsun" in q) return "Seni dinliyorum, ne istersen yapmaya hazırım."
                   if ("adın ne" in q || "kimsin" in q || "ismin ne" in q) {
-                      return "Ben senin sesli asistanınım. Telefonu sesinle yönetebilmen için buradayım."
+                      return "Ben senin sesli asistanınım. Telefonu sesinle yönetmek ve sorularını yanıtlamak için buradayım."
                   }
                   if ("fıkra" in q || "espri" in q || "şaka" in q) {
                       return sec(
@@ -1068,11 +1181,193 @@ jobs:
                       )
                   }
                   if ("merhaba" in q || "selam" in q) return sec("Merhaba Ümit! Nasıl yardımcı olabilirim?", "Selam Ümit, buradayım. Ne yapalım?")
-                  return sec(
-                      "Tam anlayamadım, bir daha söyler misin?",
-                      "Bunu çıkaramadım. Başka türlü söyleyebilir misin?",
-                      "Hmm, anlayamadım. Neler yapabildiğimi sorabilirsin."
+
+                  // KATMAN 2 & 3: Gemini Yapay Zeka (anahtar varsa) veya Ücretsiz Türkçe Wikipedia (anahtarsız!)
+                  val apiKey = sp().getString("gemini_key", "") ?: ""
+                  if (apiKey.isNotBlank()) {
+                      return geminiSor(text, apiKey)
+                  }
+                  if (bilgiSorusuMu(q)) {
+                      return wikiSor(q)
+                  }
+                  return "Bunu telefon komutu olarak çıkaramadım. Sağ üstteki ayar simgesinden Gemini API anahtarı eklersen her türlü soruya yapay zeka ile cevap verebilirim."
+              }
+
+              // ---------- YAPAY ZEKA & BİLGİ ----------
+              private fun bilgiSorusuMu(q: String): Boolean {
+                  val kaliplar = listOf(
+                      "kimdir", "nedir", "hakkında bilgi", "ne demek", "neresidir",
+                      "nerede bulunur", "nasıl oluşur", "ne işe yarar", "kim icat", "ne zaman"
                   )
+                  return kaliplar.any { it in q } || q.endsWith(" kim") || q.endsWith(" ne")
+              }
+
+              private fun geminiSor(soru: String, apiKey: String): String {
+                  val model = (sp().getString("gemini_model", "gemini-2.5-flash-lite") ?: "gemini-2.5-flash-lite").trim()
+                  bekliyor = true
+                  status.text = "Yapay zeka düşünüyor..."
+                  Thread {
+                      var conn: HttpURLConnection? = null
+                      val cevap = try {
+                          val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                          conn = url.openConnection() as HttpURLConnection
+                          conn.requestMethod = "POST"
+                          conn.connectTimeout = 10000
+                          conn.readTimeout = 15000
+                          conn.doOutput = true
+                          conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                          conn.setRequestProperty("x-goog-api-key", apiKey)
+
+                          val body = JSONObject()
+                          val sysPart = JSONObject().put(
+                              "text",
+                              "Sen Türkçe konuşan yardımcı bir Android sesli asistanısın. Cevaplarını kısa, net, doğal ve sesli okunmaya uygun ver (en fazla 3-4 cümle, markdown kullanma)."
+                          )
+                          body.put("system_instruction", JSONObject().put("parts", JSONArray().put(sysPart)))
+                          val userPart = JSONObject().put("text", soru)
+                          body.put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(userPart))))
+
+                          conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                          val code = conn.responseCode
+                          val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                          val raw = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                          if (code in 200..299) {
+                              val json = JSONObject(raw)
+                              val metin = json.getJSONArray("candidates")
+                                  .getJSONObject(0)
+                                  .getJSONObject("content")
+                                  .getJSONArray("parts")
+                                  .getJSONObject(0)
+                                  .getString("text")
+                                  .replace("*", "")
+                                  .replace("#", "")
+                                  .trim()
+                              metin.ifEmpty { "Yapay zekadan boş cevap geldi." }
+                          } else {
+                              "Yapay zeka yanıt veremedi (hata $code). Ayarlardan API anahtarını veya model adını kontrol eder misin?"
+                          }
+                      } catch (_: Exception) {
+                          "Yapay zekaya şu an bağlanamadım, internet bağlantını kontrol eder misin?"
+                      } finally {
+                          conn?.disconnect()
+                      }
+                      cevapGoster(cevap)
+                  }.start()
+                  return ""
+              }
+
+              private fun wikiSor(q: String): String {
+                  val konu = temizle(
+                      q, "kimdir", "nedir", "hakkında bilgi ver", "hakkında bilgi", "hakkında",
+                      "ne demek", "neresidir", "nerede bulunur", "bana", "söyle", "anlat", "?"
+                  ).trim()
+                  if (konu.length < 2) return "Ne hakkında bilgi vereyim?"
+                  bekliyor = true
+                  status.text = "Bilgi aranıyor..."
+                  Thread {
+                      val sonuc = try {
+                          val enc = URLEncoder.encode(konu, "UTF-8")
+                          val searchUrl = "https://tr.wikipedia.org/w/api.php?action=opensearch&search=$enc&limit=1&namespace=0&format=json"
+                          val searchRaw = httpGet(searchUrl)
+                          val arr = JSONArray(searchRaw)
+                          val titles = arr.getJSONArray(1)
+                          if (titles.length() == 0) {
+                              "Türkçe Wikipedia'da $konu hakkında kısa bilgi bulamadım. İstersen Google'da aratabilirim."
+                          } else {
+                              val baslik = titles.getString(0)
+                              val slug = URLEncoder.encode(baslik.replace(" ", "_"), "UTF-8")
+                              val sumRaw = httpGet("https://tr.wikipedia.org/api/rest_v1/page/summary/$slug")
+                              val ozet = JSONObject(sumRaw).optString("extract", "").trim()
+                              if (ozet.isEmpty()) "$baslik hakkında özet bulamadım."
+                              else if (ozet.length > 360) ozet.substring(0, 360).substringBeforeLast(".") + "."
+                              else ozet
+                          }
+                      } catch (_: Exception) {
+                          "Bilgiye şu an ulaşamadım, internet bağlantını kontrol eder misin?"
+                      }
+                      cevapGoster(sonuc)
+                  }.start()
+                  return ""
+              }
+
+              private fun httpGet(urlStr: String): String {
+                  var c: HttpURLConnection? = null
+                  try {
+                      c = URL(urlStr).openConnection() as HttpURLConnection
+                      c.connectTimeout = 7000
+                      c.readTimeout = 7000
+                      c.setRequestProperty("User-Agent", "SesliAsistanAndroid/3.0")
+                      return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                  } finally {
+                      c?.disconnect()
+                  }
+              }
+
+              // ---------- RUTİNLER ----------
+              private fun rutinGece(): String {
+                  fener(false)
+                  try {
+                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      am.ringerMode = AudioManager.RINGER_MODE_SILENT
+                  } catch (_: Exception) {
+                  }
+                  try {
+                      if (Settings.System.canWrite(this)) {
+                          Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                          Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 15)
+                      }
+                  } catch (_: Exception) {
+                  }
+                  return "Gece modu açıldı: fener kapandı, telefon sessize alındı ve parlaklık kısıldı. İyi geceler!"
+              }
+
+              private fun rutinSabah(): String {
+                  try {
+                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      am.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                  } catch (_: Exception) {
+                  }
+                  return gunlukOzet()
+              }
+
+              private fun rutinToplanti(): String {
+                  val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                  try {
+                      am.ringerMode = AudioManager.RINGER_MODE_SILENT
+                  } catch (_: Exception) {
+                  }
+                  try {
+                      am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+                  } catch (_: Exception) {
+                  }
+                  return "Toplantı modu açıldı: telefon sessize alındı ve medya sesi kapatıldı."
+              }
+
+              private fun rutinAraba(): String {
+                  val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                  val mx = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                  am.setStreamVolume(AudioManager.STREAM_MUSIC, (mx * 0.8).toInt(), 0)
+                  bluetooth(true)
+                  return "Araba modu hazır: medya sesi yüzde 80'e ayarlandı ve Bluetooth açılıyor."
+              }
+
+              // ---------- BİRİM & SICAKLIK DÖNÜŞTÜRÜCÜ ----------
+              private fun birimCevir(q: String): String? {
+                  if ("kaç" !in q) return null
+                  val m = Regex("(-?\\d+(?:[.,]\\d+)?)").find(q) ?: return null
+                  val v = m.groupValues[1].replace(",", ".").toDoubleOrNull() ?: return null
+                  val vs = sayiYaz(v)
+                  return when {
+                      ("km" in q || "kilometre" in q) && "mil" in q -> "$vs kilometre yaklaşık ${"%.2f".format(tr, v * 0.621371)} mil."
+                      "mil" in q && ("km" in q || "kilometre" in q) -> "$vs mil yaklaşık ${"%.2f".format(tr, v * 1.60934)} kilometre."
+                      ("kg" in q || "kilo" in q) && ("pound" in q || "libre" in q || "lb" in q) -> "$vs kilo yaklaşık ${"%.2f".format(tr, v * 2.20462)} pound."
+                      ("pound" in q || "libre" in q || "lb" in q) && ("kg" in q || "kilo" in q) -> "$vs pound yaklaşık ${"%.2f".format(tr, v * 0.453592)} kilo."
+                      ("cm" in q || "santim" in q) && ("inç" in q || "inch" in q) -> "$vs santimetre yaklaşık ${"%.2f".format(tr, v / 2.54)} inç."
+                      ("inç" in q || "inch" in q) && ("cm" in q || "santim" in q) -> "$vs inç yaklaşık ${"%.2f".format(tr, v * 2.54)} santimetre."
+                      ("derece" in q || "celsius" in q || "santigrat" in q) && "fahrenheit" in q -> "$vs derece yaklaşık ${"%.1f".format(tr, v * 9.0 / 5.0 + 32.0)} fahrenheit."
+                      "fahrenheit" in q && ("derece" in q || "celsius" in q || "santigrat" in q) -> "$vs fahrenheit yaklaşık ${"%.1f".format(tr, (v - 32.0) * 5.0 / 9.0)} derece."
+                      else -> null
+                  }
               }
 
               // ---------- ALARM, SAYAÇ, HATIRLATMA ----------
@@ -1109,18 +1404,22 @@ jobs:
               }
 
               private fun sayacBaslat(sn: Int, etiket: String): String {
-                  val i = Intent(AlarmClock.ACTION_SET_TIMER)
-                  i.putExtra(AlarmClock.EXTRA_LENGTH, sn)
-                  i.putExtra(AlarmClock.EXTRA_MESSAGE, etiket)
-                  i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                  startActivity(i)
-                  val sureMetni = when {
-                      sn % 3600 == 0 -> "${sn / 3600} saatlik"
-                      sn % 60 == 0 -> "${sn / 60} dakikalık"
-                      else -> "$sn saniyelik"
+                  return try {
+                      val i = Intent(AlarmClock.ACTION_SET_TIMER)
+                      i.putExtra(AlarmClock.EXTRA_LENGTH, sn)
+                      i.putExtra(AlarmClock.EXTRA_MESSAGE, etiket)
+                      i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                      startActivity(i)
+                      val sureMetni = when {
+                          sn % 3600 == 0 -> "${sn / 3600} saatlik"
+                          sn % 60 == 0 -> "${sn / 60} dakikalık"
+                          else -> "$sn saniyelik"
+                      }
+                      if (etiket == "Sayaç") "Tamamdır, $sureMetni sayaç başladı."
+                      else "Tamamdır, $etiket için $sureMetni sayaç başladı."
+                  } catch (_: Exception) {
+                      "Telefonundaki saat uygulaması sayaç kurmaya izin vermedi."
                   }
-                  return if (etiket == "Sayaç") "Tamamdır, $sureMetni sayaç başladı."
-                  else "Tamamdır, $etiket için $sureMetni sayaç başladı."
               }
 
               private fun hatirlatmaKur(qRaw: String): String {
@@ -1142,11 +1441,14 @@ jobs:
               private fun alarmKur(qRaw: String): String {
                   val q = yaziyaSayiCevir(qRaw)
                   if ("göster" in q || "listele" in q || "alarmlarım" in q || "sil" in q || "iptal" in q) {
-                      startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                      return "Alarm listeni açtım."
+                      return try {
+                          startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                          "Alarm listeni açtım."
+                      } catch (_: Exception) {
+                          "Alarm listesini açamadım."
+                      }
                   }
 
-                  // "10 dakika sonraya çay alarmı kur" gibi göreceli alarmlar
                   val goreceli = Regex("(\\d+)\\s*(dakika|dk|saat|saniye)\\s*(sonra|sonraya)").find(q)
                   if (goreceli != null) {
                       val n = goreceli.groupValues[1].toInt()
@@ -1163,7 +1465,6 @@ jobs:
                       return sayacBaslat(sn, if (etiket.isEmpty()) "Alarm" else etiket.replaceFirstChar { it.titlecase(tr) })
                   }
 
-                  // Gün seçimi (hafta içi, hafta sonu, pazartesi...)
                   val gunler = ArrayList<Int>()
                   when {
                       "hafta içi" in q || "iş günleri" in q -> gunler.addAll(
@@ -1231,25 +1532,28 @@ jobs:
                   if (saat > 23 || m > 59) return "Saati tam anlayamadım, bir daha söyler misin?"
 
                   val etiket = alarmEtiketiCikar(q)
-                  val i = Intent(AlarmClock.ACTION_SET_ALARM)
-                  i.putExtra(AlarmClock.EXTRA_HOUR, saat)
-                  i.putExtra(AlarmClock.EXTRA_MINUTES, m)
-                  if (etiket.isNotEmpty()) {
-                      i.putExtra(AlarmClock.EXTRA_MESSAGE, etiket.replaceFirstChar { it.titlecase(tr) })
+                  return try {
+                      val i = Intent(AlarmClock.ACTION_SET_ALARM)
+                      i.putExtra(AlarmClock.EXTRA_HOUR, saat)
+                      i.putExtra(AlarmClock.EXTRA_MINUTES, m)
+                      if (etiket.isNotEmpty()) {
+                          i.putExtra(AlarmClock.EXTRA_MESSAGE, etiket.replaceFirstChar { it.titlecase(tr) })
+                      }
+                      if (gunler.isNotEmpty()) {
+                          i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, gunler)
+                      }
+                      i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                      startActivity(i)
+                      val zamanStr = saatFormatla(saat, m)
+                      val etiketEk = if (etiket.isNotEmpty()) " (${etiket.replaceFirstChar { it.titlecase(tr) }})" else ""
+                      "Tamamdır, alarmı saat $zamanStr için kurdum$etiketEk."
+                  } catch (_: Exception) {
+                      "Telefonundaki saat uygulaması alarm kurmaya izin vermedi."
                   }
-                  if (gunler.isNotEmpty()) {
-                      i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, gunler)
-                  }
-                  i.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                  startActivity(i)
-
-                  val zamanStr = saatFormatla(saat, m)
-                  val etiketEk = if (etiket.isNotEmpty()) " (${etiket.replaceFirstChar { it.titlecase(tr) }})" else ""
-                  return "Tamamdır, alarmı saat $zamanStr için kurdum$etiketEk."
               }
 
               private fun alarmEtiketiCikar(q: String): String {
-                  var s = q
+                  val s = q
                       .replace(Regex("\\d{1,2}\\s*[:.,]\\s*\\d{1,2}"), " ")
                       .replace(Regex("\\d{1,2}['’]?(ya|ye|a|e|da|de|ta|te)?"), " ")
                       .replace(
@@ -1258,20 +1562,18 @@ jobs:
                       )
                       .replace(Regex("\\s+"), " ")
                       .trim()
-                  // Tek harflik artıkları temizle
-                  s = s.split(" ").filter { it.length > 1 }.joinToString(" ")
-                  return s
+                  return s.split(" ").filter { it.length > 1 }.joinToString(" ")
               }
 
               // ---------- ALIŞVERİŞ LİSTESİ ----------
               private fun alisverisIsle(q: String): String {
-                  val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
+                  val prefs = sp()
                   if ("temizle" in q || "sil" in q || "boşalt" in q) {
-                      sp.edit().remove("alisveris").apply()
+                      prefs.edit().remove("alisveris").apply()
                       return "Alışveriş listeni temizledim."
                   }
                   if ("oku" in q || "söyle" in q || "ne var" in q || "göster" in q || q == "alışveriş listem") {
-                      val liste = sp.getString("alisveris", "") ?: ""
+                      val liste = prefs.getString("alisveris", "") ?: ""
                       return if (liste.isBlank()) "Alışveriş listen şu an boş."
                       else "Alışveriş listende şunlar var: " + liste.trim().replace("\n", ", ") + "."
                   }
@@ -1281,14 +1583,14 @@ jobs:
                   )
                   if (urun.isEmpty()) {
                       devam = { cevap ->
-                          val eski = sp.getString("alisveris", "") ?: ""
-                          sp.edit().putString("alisveris", (eski + "\n" + cevap.trim()).trim()).apply()
+                          val eski = prefs.getString("alisveris", "") ?: ""
+                          prefs.edit().putString("alisveris", (eski + "\n" + cevap.trim()).trim()).apply()
                           "Alışveriş listene $cevap ekledim."
                       }
                       return "Alışveriş listene ne ekleyeyim?"
                   }
-                  val eski = sp.getString("alisveris", "") ?: ""
-                  sp.edit().putString("alisveris", (eski + "\n" + urun).trim()).apply()
+                  val eski = prefs.getString("alisveris", "") ?: ""
+                  prefs.edit().putString("alisveris", (eski + "\n" + urun).trim()).apply()
                   return "Alışveriş listene $urun ekledim."
               }
 
@@ -1319,9 +1621,9 @@ jobs:
               }
 
               private fun gunlukOzet(): String {
-                  val sp = getSharedPreferences("asistan", Context.MODE_PRIVATE)
-                  val notSayisi = (sp.getString("notlar", "") ?: "").lines().count { it.isNotBlank() }
-                  val alisverisSayisi = (sp.getString("alisveris", "") ?: "").lines().count { it.isNotBlank() }
+                  val prefs = sp()
+                  val notSayisi = (prefs.getString("notlar", "") ?: "").lines().count { it.isNotBlank() }
+                  val alisverisSayisi = (prefs.getString("alisveris", "") ?: "").lines().count { it.isNotBlank() }
                   val tarih = SimpleDateFormat("d MMMM EEEE", tr).format(Date())
                   val temel = "Bugün $tarih. ${saatSoyle()} ${pilMetni()} ${internetMetni()}" +
                       " Kayıtlı $notSayisi notun ve alışveriş listende $alisverisSayisi madde var."
@@ -1330,20 +1632,11 @@ jobs:
                   Thread {
                       var hava = ""
                       try {
-                          val c = URL("https://wttr.in/?format=%l:+%C+%t&lang=tr").openConnection() as HttpURLConnection
-                          c.connectTimeout = 5000
-                          c.readTimeout = 5000
-                          c.setRequestProperty("User-Agent", "curl/8.0")
-                          val raw = c.inputStream.bufferedReader().use { it.readText() }.trim()
+                          val raw = httpGet("https://wttr.in/?format=%l:+%C+%t&lang=tr").trim()
                           hava = " Hava durumu: " + raw.replace("°C", " derece").replace("+", "").replace("-", "eksi ") + "."
                       } catch (_: Exception) {
                       }
-                      val ozet = temel + hava
-                      runOnUiThread {
-                          bekliyor = false
-                          result.text = ozet
-                          konus(ozet)
-                      }
+                      cevapGoster(temel + hava)
                   }.start()
                   return ""
               }
@@ -1363,10 +1656,7 @@ jobs:
                   bekliyor = true
                   Thread {
                       val s = try {
-                          val c = URL("https://open.er-api.com/v6/latest/$kod").openConnection() as HttpURLConnection
-                          c.connectTimeout = 6000
-                          c.readTimeout = 6000
-                          val raw = c.inputStream.bufferedReader().use { it.readText() }
+                          val raw = httpGet("https://open.er-api.com/v6/latest/$kod")
                           val tryRate = JSONObject(raw).getJSONObject("rates").getDouble("TRY")
                           val toplam = tryRate * miktar
                           if (miktar == 1.0) "1 $ad şu an ${"%.2f".format(tr, tryRate)} lira."
@@ -1374,11 +1664,7 @@ jobs:
                       } catch (_: Exception) {
                           "Döviz kuruna şu an ulaşamadım, internet bağlantını kontrol eder misin?"
                       }
-                      runOnUiThread {
-                          bekliyor = false
-                          result.text = s
-                          konus(s)
-                      }
+                      cevapGoster(s)
                   }.start()
                   return ""
               }
@@ -1517,20 +1803,12 @@ jobs:
                   bekliyor = true
                   Thread {
                       val s = try {
-                          val c = URL("https://wttr.in/?format=%l:+%C+%t&lang=tr").openConnection() as HttpURLConnection
-                          c.connectTimeout = 8000
-                          c.readTimeout = 8000
-                          c.setRequestProperty("User-Agent", "curl/8.0")
-                          val raw = c.inputStream.bufferedReader().use { it.readText() }.trim()
+                          val raw = httpGet("https://wttr.in/?format=%l:+%C+%t&lang=tr").trim()
                           raw.replace("°C", " derece").replace("+", "").replace("-", "eksi ") + "."
                       } catch (_: Exception) {
                           "Hava durumuna ulaşamadım, internet bağlantını kontrol eder misin?"
                       }
-                      runOnUiThread {
-                          bekliyor = false
-                          result.text = s
-                          konus(s)
-                      }
+                      cevapGoster(s)
                   }.start()
                   return ""
               }
@@ -1583,7 +1861,7 @@ jobs:
 
               // ---------- REHBER, MESAJ, WHATSAPP, UYGULAMA ----------
               private fun ekTemizle(kelime: String): String {
-                  var s = kelime.substringBefore("'").trim()
+                  val s = kelime.substringBefore("'").trim()
                   val ekler = listOf(
                       "nın", "nin", "nun", "nün", "yla", "yle", "dan", "den", "tan", "ten",
                       "ya", "ye", "na", "ne", "la", "le", "ın", "in", "un", "ün", "a", "e"
@@ -1637,8 +1915,6 @@ jobs:
                       }
                       c.close()
                   }
-
-                  // 1) Tam kelime eşleşmesi (normal + Türkçe karaktersiz)
                   for (a in aday) {
                       val bulunanlar = liste.filter { k ->
                           val l = k.first.lowercase(tr)
@@ -1653,7 +1929,6 @@ jobs:
                       }.distinctBy { trNorm(it.first) }
                       if (bulunanlar.isNotEmpty()) return bulunanlar
                   }
-                  // 2) İçerme eşleşmesi
                   for (a in aday) {
                       val bulunanlar = liste.filter { it.first.lowercase(tr).contains(a) }
                           .distinctBy { trNorm(it.first) }
@@ -1728,8 +2003,6 @@ jobs:
 
               private fun mesajBaslat(kelimeler: List<String>, q: String, wa: Boolean): String {
                   val konumGonder = "konumumu" in q || ("konum" in q && ("gönder" in q || "at" in q || "yolla" in q))
-
-                  // "whatsapp'tan tuğra'ya akşam geliyorum diye mesaj gönder" -> tek cümlede kişi + mesaj
                   var hazirMetin: String? = null
                   var kisiHam = ""
                   val diyeIdx = kelimeler.indexOf("diye")
@@ -1750,7 +2023,6 @@ jobs:
                               !it.startsWith("yaz")
                       }
                       if (temiz.isNotEmpty()) {
-                          // Yönelme eki alan ilk kelimeyi alıcı olarak önceliklendir (ör: "tuğra'ya selam")
                           val yonelmeIdx = temiz.indexOfFirst {
                               it.contains("'") || it.endsWith("ya") || it.endsWith("ye") || it.endsWith("na") || it.endsWith("ne")
                           }
@@ -1762,7 +2034,6 @@ jobs:
                           }
                       }
                   }
-
                   if (kisiHam.isEmpty()) {
                       devam = { y -> mesajAlici(y, wa, if (konumGonder) konumMesajMetni() else hazirMetin) }
                       return if (wa) "WhatsApp'tan kime göndereyim?" else "Kime göndereyim?"
@@ -1857,7 +2128,7 @@ jobs:
                       return if (WhatsAppSendService.aktif) {
                           "WhatsApp'ta $ad kişisine mesajı gönderiyorum."
                       } else {
-                          "WhatsApp'ta $ad için mesajı hazırladım. Tam otomatik gönderim için 'WhatsApp izin' deyip erişilebilirlik servisini açabilirsin."
+                          "WhatsApp'ta $ad için mesajı hazırladım. Tam otomatik gönderim için sağ üstteki ayar simgesinden WhatsApp iznini açabilirsin."
                       }
                   }
                   if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
