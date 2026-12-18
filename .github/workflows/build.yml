@@ -14,1774 +14,496 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - name: Projeyi olustur ve derle
+      - name: Dosya eksiksiz mi kontrol et ve projeyi ac
         run: |
-          echo 'MIIKZgIBAzCCChAGCSqGSIb3DQEHAaCCCgEEggn9MIIJ+TCCBcAGCSqGSIb3DQEHAaCCBbEEggWtMIIFqTCCBaUGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFF7na0CcWyCBOZ4P/YR6iX/XlsLkAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ1SYIONnvYuLMEHnjSRURqASCBNA/+BpIqvDDm9qkwDbhyqKHMgAUJSe6r+Y7mTMrXUihm8MN7Tgumv2PvxdPm/39WcTbyQgYcE5EIPe+UorF83EOVxs4Xe9+JaQYzftvjBzZ/FVprzIo6H6glWVLYSOKnQ/tcA9nI0dviUi1paow5m/yT2qmQyoTEhrJkY5TrHlyePj+DRMtptFGam3ytAhbpg/zq+OOoI8GVDxdcmiIRBU7F6Ad4Qv0kkD53WViD7e4CjvRWCSmDbfrJ3p+cTNJxSmwNXM4EbWQwNVgkvk02nCdf9JVFowxt7V2w8rIHKI9POlM0OO3KKQpMt7nryj025aYnHtGNrrqzPR/XDDY+BROTte4k1lLiuBOxifOmLRAXU2/Bey81ICJ2lcZt1cPJbA8F+7ZtcRQW9boeT1eA+I0K3ZI9qX1ZyFJuxoS8VKZ+TzHrl13VqSUQB/MOUyfw8Nl56A3f+GU1OjenRfx+xSD7ufYOZiopTicykY6B+Sfr+VxF2PkN9MnRTPswnV53n/X5lN+30bCnPuAYX621KWD6UWrsr8PVLc+2S+OdMGnNzQDbE9dTGO/nvYPa9GLOLe1ajtp5BnCN9+vgLKIHo6rb6rMC3XtDUbe3A5t0oQjTzcLCPMJOI4uX6HX1dCWJJFw7QxuEKDRjnbx6ZyqqNNzCtriNfMtT3kjTZ8PzQcj3BpWFqI7ZUD77HzFgd3HhUNRr8vN4+WUN2Gx/bObSAIr7Rqe7KwwwnY8bj4wQYU9oIQcEiYlvye1C6471saKT5RWFUQpRinNsT1+dfhfW1iLNtESiGiz/JB69u/VqvaO2kpikj4BldlwD2FFjEshfiyVxH5u++5qhB+wKJ9XshFezDR7+TICqp6/R61zEPNMpnPwvHFK0LhojoaTq5R5UHnExSN7wu1EoXB2p6dbmZpVLT0zGjJJaOkniG8cEvwgqdo/+kmbtrK1IO7GDtbVXd3Kg7RKiWf2z9jdoM7vlnEKzep+n1CDJWMLDuLYsULpu8Hw2TN4Ku8AFD4dADhgo5HmlGL067CbKpXY8gbvAGer2Ta+1C6Xr3ZVa2SB45yfFZZYamRONBSTz16HK+A9iMCPRZpK/6uvHUDzT2Utlq+e4k3UrJj+h7/YidmcBCPrSdD+tWobFJ4Xscs8mz2HZvTwsjAwDcC5icx+sPsc4TdhRCLXwKN1vBFsB+lG5e/P6Cn5UFBKWhotRud07NW7iYEX9ImUI6JgaV/1iHh+P/HV1dLHauy/2KQQB387/m0EQ+8aRlaRT8KACULFE5hGQIvZWrC2J5Bpe+Vuz8UdziTiC/3OZaCBWpu3z9ph+Ftxz9O2029/KRlodcW0LJmcF7ez6f2Gq/WPakzilBFnGPHl4BZpt2HBhkl+Rzm5m4abSxZHSNzVHtRWz0pTCyrSgSP4a4D1w88UZhq216Nd63yQQ91nZwc8FMJbyU1dBq+5/vj5dWjN9ru7QNpGZ3NpXgzMQ4+JeOwh+QDmqcnK5hGw/EW2DNEi0PMRbbQbGOU3gRwE6sja021dGalEglCr24UNbyacxZWtVzFKykg4806V2oEooVHBVHyXein4LjyP+miaGJCz4NOnjo1iKTAYFhEYnWTq/7Q6v08xPhN0FW1KfkHPzjVsEUi0Exi/ZCRKyTFSMC0GCSqGSIb3DQEJFDEgHh4AYQBuAGQAcgBvAGkAZABkAGUAYgB1AGcAawBlAHkwIQYJKoZIhvcNAQkVMRQEElRpbWUgMTc5NzQ5NzExOTI2ODCCBDEGCSqGSIb3DQEHBqCCBCIwggQeAgEAMIIEFwYJKoZIhvcNAQcBMGYGCSqGSIb3DQEFDTBZMDgGCSqGSIb3DQEFDDArBBRfLFBPleBh5QJgxsPp8gQ1vAFtlQICJxACASAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEJTfhLkFnM8o6oIUGtjT9pCAggOg3MJ+Hsrd9XYAGbEHqmAXhvkkdTFJJWjM9iYRj2qBlo+Ct2WiJf7xqhjEM0h+pJNxdlcOKmM+01TMZL8tzfO0HqvRgoEuYLuw64duaSZ7g5ek8WcTddPlsG6Kz6RZ2oL6jB746/LiVBIRKF0ud8uSLCe9WvGRiLkgjBbSN+u2YjwRVC4/hEGiocAfHNgfwyjfhQKVTwzbYunyFvfyyN5mkuURD720mIdmIGj3dWf/6wPkXZOqly0YCrWUVtSGysuFtyWHo8jHWhpuMm/m6XCf0AKA+5FguhvodWB4kNmYjcDbGE0mqYdcAuj+5YM3oKX+HdH7gpQTLFRdfxqvwEucevsqrwMCfU33XowhwfmTg3AnVFn7rZBheBqt/dAUEZ41tji64I7Hdwuw3BFSUlZ5tQ5wmgyaSoWP1+ShbOyijuBbuQFMULh8/QPVsnV9HXWIeqaVYucenjRZOaP6W7lCAAzqsEeCDuaDTPNICj1t8vBaerm+Zpt/A29oo661DM6p2RS3j1TPfMBlEejqzvZezE99rg/lS5YX9XdXr3SQmi8S8fYVvwahhYFu1tstauWt7HocUYFo9U/yDRPkzrO3bFjoiiNJvyeAMOMpevLhFtS7F6socdsqL0YCZEUNRQWNfqWutab9bEcXJb2k6jC6Mp05EEjje2oQnH7Aps3to+b5v8DZxynSNJW+DGoXUFb44QdxGG/Nm303ewz66bhgnQrzz/Bf+DuxPBatwh56aXxJYC/klB7y9s7E4SJMf22i0T55NlYSzLBkcZw9zd2yb0E1zNhqp3bY2OruxaK1Gh9GfjHL1ZICFUuFslFMoha6x7/mFyd9whqdCH/O4EM1RjAqhHy0PEsqE1/hHPQt/RJt8ZfbO0zvFaYU0tO0EVb4Au1jI0qqGraau4PTq5fKZsULFlAUh7X+s4+YFO0fF1Oza1jv+c66tS8amIRzF87+PqCwmviZZpjYkgqTpsnH64/ihSQCyMV6jByooC28NOKO2qHJ3bRGWuoNs8m1pXFIO6ByUPmf2RFP+efZ2b6FCmZPjTBex99JD/2BlKUV8+SG3UPMJIb7F6cxKd9D2zKTaDbFY+OXa+eYOg1OvYQVMRwDsg30upnOVQCssZNE0fQn4yOhVbwDPEPg1Gv3ymsEBOZZJh+h62hlpDFOjk56tC3z2tlDe2zoKVBhAryCcCofxrih3VzMvvwGlXeQ2H6tlTdr4YrAvxBrg/lfGxtNmDBNMDEwDQYJYIZIAWUDBAIBBQAEINPzJkVEL0QgJwNzqgHyvM2XLw2qFQhqLbWMBPM6OM84BBTRfFe6+AvPwWhJ0BxwTAhO8UP4WAICJxA=' | base64 -d > debug.keystore
-          cat > settings.gradle.kts <<'EOF_0'
-          pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
-          }
-          dependencyResolutionManagement {
-              repositories { google(); mavenCentral() }
-          }
-          rootProject.name = "SesliAsistan"
-          include(":app")
-          EOF_0
-          mkdir -p app
-          cat > app/build.gradle.kts <<'EOF_1'
-          plugins {
-              id("com.android.application") version "8.5.2"
-              id("org.jetbrains.kotlin.android") version "1.9.24"
-          }
-          android {
-              namespace = "com.umit.asistan"
-              compileSdk = 34
-              defaultConfig {
-                  applicationId = "com.umit.asistan"
-                  minSdk = 24
-                  targetSdk = 28
-                  versionCode = 14
-                  versionName = "7.1"
-              }
-              signingConfigs {
-                  getByName("debug") {
-                      storeFile = file("../debug.keystore")
-                      storePassword = "android"
-                      keyAlias = "androiddebugkey"
-                      keyPassword = "android"
-                  }
-              }
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions { jvmTarget = "17" }
-          }
-          EOF_1
-          mkdir -p app/src/main
-          cat > app/src/main/AndroidManifest.xml <<'EOF_2'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.READ_CONTACTS" />
-              <uses-permission android:name="android.permission.CALL_PHONE" />
-              <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
-              <uses-permission android:name="android.permission.SEND_SMS" />
-              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="android.permission.BLUETOOTH" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-              <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-              <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-              <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-              <queries>
-                  <package android:name="com.whatsapp" />
-                  <package android:name="com.whatsapp.w4b" />
-                  <package android:name="org.telegram.messenger" />
-                  <package android:name="com.spotify.music" />
-                  <intent>
-                      <action android:name="android.intent.action.MAIN" />
-                      <category android:name="android.intent.category.LAUNCHER" />
-                  </intent>
-                  <intent><action android:name="android.speech.RecognitionService" /></intent>
-                  <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
-                  <intent>
-                      <action android:name="android.intent.action.VIEW" />
-                      <data android:scheme="https" />
-                  </intent>
-              </queries>
-              <application
-                  android:icon="@mipmap/ic_launcher"
-                  android:label="Sesli Asistan"
-                  android:theme="@android:style/Theme.Material.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-                  <service
-                      android:name=".WhatsAppSendService"
-                      android:exported="true"
-                      android:label="@string/wa_service_label"
-                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-                      <intent-filter>
-                          <action android:name="android.accessibilityservice.AccessibilityService" />
-                      </intent-filter>
-                      <meta-data
-                          android:name="android.accessibilityservice"
-                          android:resource="@xml/whatsapp_service" />
-                  </service>
-                  <service
-                      android:name=".WakeWordService"
-                      android:exported="false" />
-              </application>
-          </manifest>
-          EOF_2
-          mkdir -p app/src/main/res/values
-          cat > app/src/main/res/values/strings.xml <<'EOF_STR'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string name="app_name">Sesli Asistan</string>
-              <string name="wa_service_label">Sesli Asistan Otomatik Gönderme</string>
-              <string name="wa_service_desc">Sesli onayınızdan sonra WhatsApp mesajında gönder tuşuna otomatik basar.</string>
-          </resources>
-          EOF_STR
-          mkdir -p app/src/main/res/xml
-          cat > app/src/main/res/xml/whatsapp_service.xml <<'EOF_WAXML'
-          <?xml version="1.0" encoding="utf-8"?>
-          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged"
-              android:accessibilityFeedbackType="feedbackGeneric"
-              android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
-              android:canRetrieveWindowContent="true"
-              android:description="@string/wa_service_desc"
-              android:notificationTimeout="150"
-              android:packageNames="com.whatsapp,com.whatsapp.w4b" />
-          EOF_WAXML
-          mkdir -p app/src/main/java/com/umit/asistan
-          cat > app/src/main/java/com/umit/asistan/WhatsAppSendService.kt <<'EOF_WAKT'
-          package com.umit.asistan
-
-          import android.accessibilityservice.AccessibilityService
-          import android.view.accessibility.AccessibilityEvent
-          import android.view.accessibility.AccessibilityNodeInfo
-
-          class WhatsAppSendService : AccessibilityService() {
-
-              companion object {
-                  @Volatile
-                  var aktif: Boolean = false
-
-                  @Volatile
-                  private var beklemede: Boolean = false
-
-                  @Volatile
-                  private var sonZaman: Long = 0L
-
-                  fun gonderimiBeklet() {
-                      beklemede = true
-                      sonZaman = System.currentTimeMillis()
-                  }
-
-                  fun iptalEt() {
-                      beklemede = false
-                  }
-              }
-
-              override fun onServiceConnected() {
-                  super.onServiceConnected()
-                  aktif = true
-              }
-
-              override fun onInterrupt() {
-                  beklemede = false
-              }
-
-              override fun onDestroy() {
-                  aktif = false
-                  beklemede = false
-                  super.onDestroy()
-              }
-
-              override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-                  if (!beklemede) return
-                  if (System.currentTimeMillis() - sonZaman > 15_000L) {
-                      beklemede = false
-                      return
-                  }
-                  val pkg = event?.packageName?.toString() ?: return
-                  if (pkg != "com.whatsapp" && pkg != "com.whatsapp.w4b") return
-
-                  val kok = rootInActiveWindow ?: return
-                  try {
-                      val hedefId = if (pkg == "com.whatsapp.w4b") {
-                          "com.whatsapp.w4b:id/send"
-                      } else {
-                          "com.whatsapp:id/send"
-                      }
-                      val dugmeler = kok.findAccessibilityNodeInfosByViewId(hedefId)
-                      val dugme = dugmeler?.firstOrNull { it.isClickable && it.isEnabled }
-                          ?: findSendByDescription(kok)
-                      if (dugme != null) {
-                          beklemede = false
-                          dugme.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                      }
-                  } catch (_: Exception) {
-                  }
-              }
-
-              private fun findSendByDescription(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-                  if (node == null) return null
-                  val desc = node.contentDescription?.toString()?.lowercase() ?: ""
-                  if (node.isClickable && node.isEnabled && (desc == "gönder" || desc == "send")) {
-                      return node
-                  }
-                  for (i in 0 until node.childCount) {
-                      val found = findSendByDescription(node.getChild(i))
-                      if (found != null) return found
-                  }
-                  return null
-              }
-          }
-          EOF_WAKT
-          mkdir -p app/src/main/java/com/umit/asistan
-          cat > app/src/main/java/com/umit/asistan/WakeWordService.kt <<'EOF_WAKE'
-          package com.umit.asistan
-
-          import android.app.Notification
-          import android.app.NotificationChannel
-          import android.app.NotificationManager
-          import android.app.PendingIntent
-          import android.app.Service
-          import android.content.Context
-          import android.content.Intent
-          import android.os.Build
-          import android.os.IBinder
-
-          class WakeWordService : Service() {
-
-              companion object {
-                  const val CH_ID = "sesli_asistan_hizli_v7"
-                  const val NOTIF_ID = 77
-                  const val ACTION_STOP = "com.umit.asistan.ACTION_STOP_WAKE"
-                  @Volatile var calisiyor = false
-              }
-
-              override fun onCreate() {
-                  super.onCreate()
-                  if (Build.VERSION.SDK_INT >= 26) {
-                      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                      val ch = NotificationChannel(CH_ID, "Sesli Asistan Hızlı Erişim", NotificationManager.IMPORTANCE_LOW)
-                      ch.setSound(null, null)
-                      ch.enableVibration(false)
-                      nm.createNotificationChannel(ch)
-                  }
-              }
-
-              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-                  if (intent?.action == ACTION_STOP) {
-                      getSharedPreferences("asistan", Context.MODE_PRIVATE)
-                          .edit()
-                          .putBoolean("arka_plan_aktif", false)
-                          .apply()
-                      calisiyor = false
-                      try {
-                          if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
-                          else @Suppress("DEPRECATION") stopForeground(true)
-                      } catch (_: Exception) {}
-                      try {
-                          val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                          nm.cancel(NOTIF_ID)
-                      } catch (_: Exception) {}
-                      stopSelf()
-                      return START_NOT_STICKY
-                  }
-
-                  val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
-                  val openIntent = Intent(this, MainActivity::class.java)
-                  openIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                  openIntent.putExtra("from_wake", true)
-                  val openPi = PendingIntent.getActivity(this, 0, openIntent, piFlags)
-                  val stopIntent = Intent(this, WakeWordService::class.java).apply { action = ACTION_STOP }
-                  val stopPi = PendingIntent.getService(this, 1, stopIntent, piFlags)
-
-                  val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH_ID) else @Suppress("DEPRECATION") Notification.Builder(this)
-                  val notif = b.setContentTitle("Sesli Asistan (Sessiz Mod)")
-                      .setContentText("Konuşmak için dokun — arka planda bip sesi yok")
-                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                      .setContentIntent(openPi)
-                      .setOngoing(true)
-                      .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Kapat", stopPi)
-                      .build()
-                  try {
-                      startForeground(NOTIF_ID, notif)
-                      calisiyor = true
-                  } catch (_: Exception) {
-                      stopSelf()
-                      return START_NOT_STICKY
-                  }
-                  return START_STICKY
-              }
-
-              override fun onDestroy() {
-                  calisiyor = false
-                  super.onDestroy()
-              }
-
-              override fun onBind(intent: Intent?): IBinder? = null
-          }
-          EOF_WAKE
-          mkdir -p app/src/main/java/com/umit/asistan
-          cat > app/src/main/java/com/umit/asistan/MainActivity.kt <<'EOF_3'
-          package com.umit.asistan
-
-          import android.Manifest
-          import android.app.Activity
-          import android.app.ActivityManager
-          import android.app.AlertDialog
-          import android.bluetooth.BluetoothAdapter
-          import android.content.Context
-          import android.content.Intent
-          import android.content.IntentFilter
-          import android.content.pm.PackageManager
-          import android.graphics.Color
-          import android.graphics.Typeface
-          import android.graphics.drawable.GradientDrawable
-          import android.hardware.camera2.CameraCharacteristics
-          import android.hardware.camera2.CameraManager
-          import android.location.Location
-          import android.location.LocationManager
-          import android.media.AudioManager
-          import android.net.ConnectivityManager
-          import android.net.NetworkCapabilities
-          import android.net.Uri
-          import android.net.wifi.WifiManager
-          import android.os.BatteryManager
-          import android.os.Build
-          import android.os.Bundle
-          import android.os.Environment
-          import android.os.Handler
-          import android.os.Looper
-          import android.os.StatFs
-          import android.provider.AlarmClock
-          import android.provider.CalendarContract
-          import android.provider.ContactsContract
-          import android.provider.MediaStore
-          import android.provider.Settings
-          import android.speech.RecognitionListener
-          import android.speech.RecognizerIntent
-          import android.speech.SpeechRecognizer
-          import android.speech.tts.TextToSpeech
-          import android.speech.tts.UtteranceProgressListener
-          import android.telecom.TelecomManager
-          import android.telephony.SmsManager
-          import android.text.InputType
-          import android.view.Gravity
-          import android.view.KeyEvent
-          import android.view.WindowManager
-          import android.widget.Button
-          import android.widget.EditText
-          import android.widget.FrameLayout
-          import android.widget.HorizontalScrollView
-          import android.widget.LinearLayout
-          import android.widget.ScrollView
-          import android.widget.Switch
-          import android.widget.TextView
-          import org.json.JSONArray
-          import org.json.JSONObject
-          import java.net.HttpURLConnection
-          import java.net.URL
-          import java.net.URLEncoder
-          import java.text.SimpleDateFormat
-          import java.util.Calendar
-          import java.util.Date
-          import java.util.Locale
-
-          class MainActivity : Activity(), TextToSpeech.OnInitListener {
-
-              private lateinit var tts: TextToSpeech
-              private var recognizer: SpeechRecognizer? = null
-              private lateinit var orb: OrbView
-              private lateinit var status: TextView
-              private lateinit var result: TextView
-              private lateinit var surekliBtn: Button
-              private val tr = Locale("tr", "TR")
-              private val handler = Handler(Looper.getMainLooper())
-              private var surekli = false
-              private var uyandirmaModu = false
-              private var onde = false
-              private var bekliyor = false
-              private var devam: ((String) -> String)? = null
-              private var devamDeneme = 0
-              private var sonMesaj: Triple<String, String, Boolean>? = null // no, ad, wa
-              private var sonMesajMetni: String? = null
-              private var rehberCache: List<Pair<String, String>> = emptyList()
-              private var rehberCacheZaman: Long = 0L
-
-              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-              private fun sp() = getSharedPreferences("asistan", Context.MODE_PRIVATE)
-
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                  if (Build.VERSION.SDK_INT >= 27) {
-                      setShowWhenLocked(true)
-                      setTurnScreenOn(true)
-                  } else {
-                      @Suppress("DEPRECATION")
-                      window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-                  }
-                  window.statusBarColor = Color.BLACK
-                  window.navigationBarColor = Color.BLACK
-
-                  val kok = FrameLayout(this)
-                  orb = OrbView(this)
-                  orb.setOnClickListener {
-                      if (surekli || uyandirmaModu) {
-                          hepsiniDurdur()
-                      } else {
-                          surekliDegistir(true)
-                      }
-                  }
-                  kok.addView(orb, FrameLayout.LayoutParams(-1, -1))
-
-                  val ust = LinearLayout(this)
-                  ust.orientation = LinearLayout.VERTICAL
-                  ust.gravity = Gravity.CENTER_HORIZONTAL
-                  ust.setPadding(0, dp(44), 0, 0)
-                  val baslik = TextView(this)
-                  baslik.text = "SESLİ ASİSTAN"
-                  baslik.textSize = 13f
-                  baslik.letterSpacing = 0.3f
-                  baslik.setTextColor(0xFFFFB74D.toInt())
-                  baslik.typeface = Typeface.DEFAULT_BOLD
-                  baslik.gravity = Gravity.CENTER
-                  status = TextView(this)
-                  status.textSize = 18f
-                  status.setTextColor(Color.WHITE)
-                  status.gravity = Gravity.CENTER
-                  status.setPadding(0, dp(8), 0, 0)
-                  status.text = "Dokun ve konuş"
-                  ust.addView(baslik)
-                  ust.addView(status)
-                  kok.addView(ust, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
-
-                  // Sağ üst: Yapay Zeka & Otomatik Gönderme Ayarları butonu
-                  val ayarBtn = TextView(this)
-                  ayarBtn.text = "⚙"
-                  ayarBtn.textSize = 22f
-                  ayarBtn.setTextColor(0xFFFFE0B2.toInt())
-                  ayarBtn.gravity = Gravity.CENTER
-                  val abg = GradientDrawable()
-                  abg.shape = GradientDrawable.OVAL
-                  abg.setColor(0x44000000)
-                  abg.setStroke(dp(1), 0x88FFB74D.toInt())
-                  ayarBtn.background = abg
-                  ayarBtn.setOnClickListener { aiAyarlariGoster() }
-                  val alp = FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP or Gravity.END)
-                  alp.topMargin = dp(40)
-                  alp.marginEnd = dp(18)
-                  kok.addView(ayarBtn, alp)
-
-                  result = TextView(this)
-                  result.textSize = 17f
-                  result.setTextColor(Color.WHITE)
-                  result.gravity = Gravity.CENTER
-                  result.setPadding(dp(24), 0, dp(24), 0)
-                  result.setShadowLayer(10f, 0f, 2f, Color.BLACK)
-                  val rlp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
-                  rlp.bottomMargin = dp(148)
-                  kok.addView(result, rlp)
-
-                  // Hızlı komut çipleri
-                  val chipScroll = HorizontalScrollView(this)
-                  chipScroll.isHorizontalScrollBarEnabled = false
-                  val chipRow = LinearLayout(this)
-                  chipRow.orientation = LinearLayout.HORIZONTAL
-                  chipRow.setPadding(dp(16), 0, dp(16), 0)
-                  val hizli = listOf(
-                      "Günlük özet" to "günlük özet",
-                      "Hava durumu" to "hava durumu",
-                      "Dolar kaç TL" to "dolar kaç lira",
-                      "Gece modu" to "gece modu",
-                      "WhatsApp mesaj" to "whatsapp'tan mesaj gönder",
-                      "7'ye alarm" to "sabah 7'ye alarm kur",
-                      "Notlarım" to "notlarımı oku",
-                      "Alışveriş" to "alışveriş listemi oku",
-                      "Hey Android" to "hey android modu",
-                      "AI Ayarları" to "yapay zeka ayarları"
-                  )
-                  for ((etiket, komut) in hizli) {
-                      val tv = TextView(this)
-                      tv.text = etiket
-                      tv.textSize = 13f
-                      tv.setTextColor(0xFFFFE0B2.toInt())
-                      tv.setPadding(dp(14), dp(8), dp(14), dp(8))
-                      val cbg = GradientDrawable()
-                      cbg.cornerRadius = dp(18).toFloat()
-                      cbg.setColor(0x44000000)
-                      cbg.setStroke(dp(1), 0x88FFB74D.toInt())
-                      tv.background = cbg
-                      val clp = LinearLayout.LayoutParams(-2, -2)
-                      clp.marginEnd = dp(8)
-                      tv.setOnClickListener { komutuCalistir(komut) }
-                      chipRow.addView(tv, clp)
-                  }
-                  chipScroll.addView(chipRow)
-                  val slp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
-                  slp.bottomMargin = dp(94)
-                  kok.addView(chipScroll, slp)
-
-                  surekliBtn = Button(this)
-                  surekliBtn.text = "Sürekli dinle: KAPALI"
-                  surekliBtn.textSize = 16f
-                  surekliBtn.isAllCaps = false
-                  surekliBtn.setTextColor(Color.WHITE)
-                  surekliBtn.setPadding(dp(24), 0, dp(24), 0)
-                  val bg = GradientDrawable()
-                  bg.cornerRadius = dp(28).toFloat()
-                  bg.setColor(0x33FFFFFF)
-                  bg.setStroke(dp(1), 0x99FF9800.toInt())
-                  surekliBtn.background = bg
-                  surekliBtn.setOnClickListener { surekliDegistir(!surekli) }
-                  val blp = FrameLayout.LayoutParams(-2, dp(52), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-                  blp.bottomMargin = dp(28)
-                  kok.addView(surekliBtn, blp)
-
-                  setContentView(kok)
-                  tts = TextToSpeech(this, this)
-                  val gerekli = arrayOf(
-                      Manifest.permission.RECORD_AUDIO,
-                      Manifest.permission.READ_CONTACTS,
-                      Manifest.permission.CALL_PHONE,
-                      Manifest.permission.SEND_SMS,
-                      Manifest.permission.ANSWER_PHONE_CALLS,
-                      Manifest.permission.ACCESS_FINE_LOCATION,
-                      Manifest.permission.ACCESS_COARSE_LOCATION
-                  ) + if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
-                  if (gerekli.any { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) {
-                      requestPermissions(gerekli, 1)
-                  }
-                  uyandirmaModu = sp().getBoolean("arka_plan_aktif", false)
-                  if (sp().getBoolean("surekli_otomatik", false)) {
-                      surekli = true
-                      surekliBtn.text = "Sürekli dinle: AÇIK"
-                  } else if (uyandirmaModu) {
-                      surekliBtn.text = "Hey Android: AÇIK"
-                  }
-              }
-
-              private fun wakeServisDurdur() {
-                  try {
-                      stopService(Intent(this, WakeWordService::class.java))
-                  } catch (_: Exception) {}
-              }
-
-              private fun wakeServisBaslat() {
-                  try {
-                      val i = Intent(this, WakeWordService::class.java)
-                      if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
-                  } catch (_: Exception) {}
-              }
-
-              override fun onNewIntent(intent: Intent?) {
-                  super.onNewIntent(intent)
-                  setIntent(intent)
-                  wakeIntentKontrol(intent)
-              }
-
-              private fun wakeIntentKontrol(intent: Intent?) {
-                  if (intent?.getBooleanExtra("from_wake", false) == true) {
-                      intent.removeExtra("from_wake")
-                      val cmd = intent.getStringExtra("wake_cmd")
-                      intent.removeExtra("wake_cmd")
-                      uyandirmaModu = false
-                      surekli = true
-                      surekliBtn.text = "Sürekli dinle: AÇIK"
-                      if (!cmd.isNullOrBlank()) {
-                          handler.postDelayed({ komutuCalistir(cmd) }, 200L)
-                      } else {
-                          val selam = sec("Efendim Ümit?", "Dinliyorum, buyur!")
-                          result.text = selam
-                          handler.postDelayed({ konus(selam) }, 150L)
-                      }
-                  }
-              }
-
-              override fun onResume() {
-                  super.onResume()
-                  onde = true
-                  wakeServisDurdur()
-                  wakeIntentKontrol(intent)
-                  if (surekli || uyandirmaModu) {
-                      handler.postDelayed({ dinle() }, 200L)
-                  }
-              }
-
-              override fun onPause() {
-                  super.onPause()
-                  onde = false
-                  val arkaPlanAcik = uyandirmaModu || sp().getBoolean("arka_plan_aktif", false)
-                  if (arkaPlanAcik) {
-                      uyandirmaModu = true
-                      try { recognizer?.destroy() } catch (_: Exception) {}
-                      recognizer = null
-                      bipSusturMain(false)
-                      wakeServisBaslat()
-                  } else {
-                      try { recognizer?.cancel() } catch (_: Exception) {}
-                      bipSusturMain(false)
-                  }
-                  orb.durum = OrbView.Durum.BOSTA
-              }
-
-              override fun onInit(s: Int) {
-                  if (s == TextToSpeech.SUCCESS) {
-                      tts.language = tr
-                      sesSec()
-                      tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                          override fun onStart(id: String?) {
-                              runOnUiThread { orb.durum = OrbView.Durum.KONUSUYOR }
-                          }
-                          override fun onDone(id: String?) {
-                              runOnUiThread {
-                                  orb.durum = OrbView.Durum.BOSTA
-                                  status.text = when {
-                                      devam != null -> "Cevabını bekliyorum..."
-                                      surekli -> "Dinliyorum (durdurmak için ortaya bas)"
-                                      uyandirmaModu -> "Sessiz hazır (bildirimden veya dokunarak başlat)"
-                                      else -> "Dokun ve konuş"
-                                  }
-                                  if (surekli || uyandirmaModu || devam != null) dinle()
-                              }
-                          }
-                          override fun onError(id: String?) {
-                              runOnUiThread {
-                                  orb.durum = OrbView.Durum.BOSTA
-                                  if (surekli || uyandirmaModu || devam != null) dinle()
-                              }
-                          }
-                      })
-                  }
-              }
-
-              private fun sesSec() {
-                  try {
-                      val v = tts.voices
-                          ?.filter { it.locale.language == "tr" }
-                          ?.sortedByDescending { it.quality }
-                          ?.firstOrNull()
-                      if (v != null) tts.voice = v
-                  } catch (_: Exception) {
-                  }
-                  tts.setSpeechRate(1.08f)
-                  tts.setPitch(1.0f)
-              }
-
-              private var sesKisildiMain = false
-              private var orjMuzikSesMain = -1
-
-              private val susturulanAkislar = HashSet<Int>()
-
-              private fun bipSusturMain(sustur: Boolean) {
-                  try {
-                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                      if (sustur && sp().getBoolean("sessiz_bip", true)) {
-                          val akislar = intArrayOf(
-                              AudioManager.STREAM_NOTIFICATION,
-                              AudioManager.STREAM_SYSTEM,
-                              AudioManager.STREAM_MUSIC
-                          )
-                          for (ak in akislar) {
-                              if (ak in susturulanAkislar) continue
-                              if (ak == AudioManager.STREAM_MUSIC && am.isMusicActive) continue
-                              if (Build.VERSION.SDK_INT >= 23 && am.isStreamMute(ak)) continue
-                              try {
-                                  am.adjustStreamVolume(ak, AudioManager.ADJUST_MUTE, 0)
-                                  susturulanAkislar.add(ak)
-                              } catch (_: Exception) {}
-                          }
-                          sesKisildiMain = susturulanAkislar.isNotEmpty()
-                      } else {
-                          for (ak in susturulanAkislar.toList()) {
-                              try { am.adjustStreamVolume(ak, AudioManager.ADJUST_UNMUTE, 0) } catch (_: Exception) {}
-                          }
-                          susturulanAkislar.clear()
-                          sesKisildiMain = false
-                      }
-                  } catch (_: Exception) {}
-              }
-
-              private fun konus(t: String) {
-                  if (isFinishing || isDestroyed) return
-                  bipSusturMain(false)
-                  if (!sp().getBoolean("sesli_yanit", true)) {
-                      orb.durum = OrbView.Durum.BOSTA
-                      if (surekli || uyandirmaModu || devam != null) {
-                          handler.postDelayed({ dinle() }, 250L)
-                      }
-                      return
-                  }
-                  val kisa = if (t.length > 550) t.take(550) + "..." else t
-                  tts.speak(kisa, TextToSpeech.QUEUE_FLUSH, null, "u")
-              }
-
-              private fun cevapGoster(t: String) {
-                  runOnUiThread {
-                      bekliyor = false
-                      if (isFinishing || isDestroyed) return@runOnUiThread
-                      result.text = t
-                      konus(t)
-                  }
-              }
-
-              private fun hepsiniDurdur() {
-                  surekli = false
-                  uyandirmaModu = false
-                  sp().edit().putBoolean("arka_plan_aktif", false).apply()
-                  wakeServisDurdur()
-                  bipSusturMain(false)
-                  devam = null
-                  devamDeneme = 0
-                  handler.removeCallbacksAndMessages(null)
-                  tts.stop()
-                  try { recognizer?.cancel() } catch (_: Exception) {}
-                  surekliBtn.text = "Sürekli dinle: KAPALI"
-                  orb.durum = OrbView.Durum.BOSTA
-                  status.text = "Durduruldu (başlatmak için ortaya bas)"
-              }
-
-              private fun surekliDegistir(v: Boolean) {
-                  if (!v) {
-                      hepsiniDurdur()
-                      return
-                  }
-                  surekli = true
-                  uyandirmaModu = sp().getBoolean("arka_plan_aktif", false)
-                  surekliBtn.text = "Sürekli dinle: AÇIK"
-                  handler.removeCallbacksAndMessages(null)
-                  dinle()
-              }
-
-              private fun uyandirmaAc() {
-                  surekli = false
-                  uyandirmaModu = true
-                  devam = null
-                  devamDeneme = 0
-                  surekliBtn.text = "Hey Android: AÇIK"
-                  handler.removeCallbacksAndMessages(null)
-                  status.text = "Sessiz hazır (bildirimden veya dokunarak başlat)"
-                  orb.durum = OrbView.Durum.BOSTA
-                  dinle()
-              }
-
-              private fun komutuCalistir(text: String) {
-                  devam = null
-                  devamDeneme = 0
-                  val cevap = try {
-                      isle(text)
-                  } catch (_: Exception) {
-                      "Bir şeyler ters gitti, tekrar dener misin?"
-                  }
-                  result.text = "“$text”\n\n$cevap"
-                  if (cevap.isNotEmpty()) {
-                      konus(cevap)
-                  } else if (!bekliyor) {
-                      orb.durum = OrbView.Durum.BOSTA
-                      if (surekli) dinle()
-                  }
-              }
-
-              private fun dinle() {
-                  if (!onde) return
-                  if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                      requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
-                      return
-                  }
-                  if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-                      status.text = "Bu telefonda ses tanıma yok"
-                      return
-                  }
-                  tts.stop()
-                  val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
-                  r.setRecognitionListener(object : RecognitionListener {
-                      override fun onReadyForSpeech(p: Bundle?) {
-                          orb.durum = if (uyandirmaModu && !surekli) OrbView.Durum.BOSTA else OrbView.Durum.DINLIYOR
-                          status.text = when {
-                              devam != null -> "Dinliyorum (cevap bekliyorum)..."
-                              uyandirmaModu && !surekli -> "Sessiz hazır (bildirimden veya dokunarak başlat)"
-                              else -> "Dinliyorum... (durdurmak için ortaya bas)"
-                          }
-                      }
-                      override fun onBeginningOfSpeech() {}
-                      override fun onRmsChanged(v: Float) { orb.mikSeviyesi(v) }
-                      override fun onBufferReceived(b: ByteArray?) {}
-                      override fun onEndOfSpeech() {
-                          orb.durum = OrbView.Durum.DUSUNUYOR
-                          status.text = "Düşünüyorum..."
-                      }
-                      override fun onPartialResults(p: Bundle?) {
-                          if (uyandirmaModu && !surekli) return
-                          val pText = p?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                          if (!pText.isNullOrBlank()) {
-                              result.text = "“$pText...”"
-                          }
-                      }
-                      override fun onEvent(t: Int, p: Bundle?) {}
-                      override fun onError(e: Int) {
-                          orb.durum = OrbView.Durum.BOSTA
-                          if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                              surekliDegistir(false)
-                              status.text = "Mikrofon izni yok"
-                              return
-                          }
-                          if (devam != null && devamDeneme < 1 &&
-                              (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
-                          ) {
-                              devamDeneme++
-                              status.text = "Tekrar dinliyorum..."
-                              handler.postDelayed({ dinle() }, 250)
-                              return
-                          }
-                          if (e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
-                              try { recognizer?.destroy() } catch (_: Exception) {}
-                              recognizer = null
-                          }
-                          status.text = if (uyandirmaModu && !surekli) "Sessiz hazır (bildirimden veya dokunarak başlat)" else "Dokun ve konuş"
-                          if (surekli || uyandirmaModu) handler.postDelayed({ dinle() }, 250) else {
-                              bipSusturMain(false)
-                              devam = null
-                              devamDeneme = 0
-                          }
-                      }
-                      override fun onResults(res: Bundle?) {
-                          val adaylar = res?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
-                          val text = adaylar.firstOrNull() ?: return
-                          val kucukTum = text.lowercase(tr).replace('’', '\'').replace(Regex("[,.;!?]+"), " ").trim()
-
-                          // Uyandırma modu: "Android" denene kadar sessizce bekle
-                          if (uyandirmaModu && !surekli && devam == null) {
-                              val wakeKelime = Regex("\\b(android|androyt|endroid|androit|androıt)\\b")
-                              val eslesen = adaylar.firstOrNull { wakeKelime.containsMatchIn(it.lowercase(tr)) }
-                              if (eslesen == null) {
-                                  handler.postDelayed({ dinle() }, 400)
-                                  return
-                              }
-                              uyandirmaModu = false
-                              surekli = true
-                              surekliBtn.text = "Sürekli dinle: AÇIK"
-                              val kalan = eslesen.lowercase(tr)
-                                  .replace('’', '\'')
-                                  .replace(Regex("[,.;!?]+"), " ")
-                                  .replace(wakeKelime, " ")
-                                  .replace(Regex("\\s+"), " ")
-                                  .trim()
-                              if (kalan.length < 2) {
-                                  val selam = sec("Efendim Ümit?", "Dinliyorum, buyur!", "Evet, seni dinliyorum.")
-                                  result.text = "“$eslesen”\n\n$selam"
-                                  konus(selam)
-                                  return
-                              }
-                              // Tek cümlede "Android saat kaç" gibi komut geldiyse hemen çalıştır
-                              val cevapHizli = try { isle(kalan) } catch (_: Exception) { "Tekrar dener misin?" }
-                              result.text = "“$kalan”\n\n$cevapHizli"
-                              if (cevapHizli.isNotEmpty()) konus(cevapHizli) else if (!bekliyor) dinle()
-                              return
-                          }
-
-                          // Aktif modda başa "Android" dendiğinde onu temizleyip komuta geç
-                          val temizText = kucukTum
-                              .replace(Regex("^\\s*(android|androyt|endroid|androit)\\s+"), "")
-                              .trim()
-                              .ifEmpty { text }
-
-                          devamDeneme = 0
-                          val d = devam
-                          devam = null
-                          bipSusturMain(false)
-                          val cevap = try {
-                              val kucuk = temizText.lowercase(tr).replace('’', '\'').trim()
-                              if (d != null) {
-                                  if (iptalMi(kucuk)) "Tamam, iptal ettim." else d(temizText)
-                              } else isle(temizText)
-                          } catch (_: Exception) {
-                              "Bir şeyler ters gitti, tekrar dener misin?"
-                          }
-                          result.text = "“$temizText”\n\n$cevap"
-                          if (cevap.isNotEmpty()) {
-                              konus(cevap)
-                          } else if (!bekliyor) {
-                              orb.durum = OrbView.Durum.BOSTA
-                              if (surekli || uyandirmaModu) dinle()
-                          }
-                      }
-                  })
-                  val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                  i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                  i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                  i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                  i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
-                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
-                  try {
-                      bipSusturMain(true)
-                      r.cancel()
-                      r.startListening(i)
-                  } catch (_: Exception) {
-                      try { r.destroy() } catch (_: Exception) {}
-                      recognizer = null
-                  }
-              }
-
-              private fun aiAyarlariGoster() {
-                  val prefs = sp()
-                  val scroll = ScrollView(this)
-                  val layout = LinearLayout(this)
-                  layout.orientation = LinearLayout.VERTICAL
-                  layout.setPadding(dp(20), dp(14), dp(20), dp(8))
-                  scroll.addView(layout)
-
-                  fun ekleSwitch(etiket: String, prefKey: String, varsayilan: Boolean): Switch {
-                      val sw = Switch(this)
-                      sw.text = etiket
-                      sw.textSize = 14f
-                      sw.isChecked = prefs.getBoolean(prefKey, varsayilan)
-                      sw.setPadding(0, dp(8), 0, dp(8))
-                      layout.addView(sw)
-                      return sw
-                  }
-
-                  val swBip = ekleSwitch("Dinleme bip sesini sustur (dirit sesi yok)", "sessiz_bip", true)
-                  val swArka = ekleSwitch("Arka planda sessiz hızlı erişim bildirimi", "arka_plan_aktif", false)
-                  val swSurekli = ekleSwitch("Açılışta sürekli dinlemeyi başlat", "surekli_otomatik", false)
-                  val swDirekt = ekleSwitch("Mesajları sormadan direkt gönder", "direkt_mesaj", true)
-                  val swTts = ekleSwitch("Cevapları sesli oku (TTS)", "sesli_yanit", true)
-
-                  val ayrac = TextView(this)
-                  val waDurum = if (WhatsAppSendService.aktif) "AÇIK" else "KAPALI"
-                  ayrac.text = "\nYapay Zeka (Gemini API)\nWhatsApp Otomatik Gönderme: $waDurum"
-                  ayrac.textSize = 13f
-                  ayrac.setTypeface(null, Typeface.BOLD)
-                  layout.addView(ayrac)
-
-                  val keyInput = EditText(this)
-                  keyInput.hint = "Gemini API Anahtarı (AIza...)"
-                  keyInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-                  keyInput.setText(prefs.getString("gemini_key", ""))
-                  layout.addView(keyInput)
-
-                  val modelInput = EditText(this)
-                  modelInput.hint = "Model adı (varsayılan: gemini-3.5-flash-lite)"
-                  modelInput.setText(prefs.getString("gemini_model", "gemini-3.5-flash-lite"))
-                  layout.addView(modelInput)
-
-                  // Hızlı izin butonları
-                  val izinSatir = LinearLayout(this)
-                  izinSatir.orientation = LinearLayout.HORIZONTAL
-                  izinSatir.setPadding(0, dp(10), 0, 0)
-
-                  val pilBtn = Button(this)
-                  pilBtn.text = "Pil İzni"
-                  pilBtn.textSize = 12f
-                  pilBtn.setOnClickListener {
-                      try {
-                          startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-                      } catch (_: Exception) {
-                          startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                      }
-                  }
-                  val ustBtn = Button(this)
-                  ustBtn.text = "Üstte Göster"
-                  ustBtn.textSize = 12f
-                  ustBtn.setOnClickListener {
-                      if (Build.VERSION.SDK_INT >= 23) {
-                          startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                      }
-                  }
-                  val waBtn = Button(this)
-                  waBtn.text = "WhatsApp"
-                  waBtn.textSize = 12f
-                  waBtn.setOnClickListener {
-                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                  }
-                  val dndBtn = Button(this)
-                  dndBtn.text = "Sessiz İzni"
-                  dndBtn.textSize = 12f
-                  dndBtn.setOnClickListener {
-                      if (Build.VERSION.SDK_INT >= 23) {
-                          startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                      }
-                  }
-                  izinSatir.addView(pilBtn, LinearLayout.LayoutParams(0, -2, 1f))
-                  izinSatir.addView(ustBtn, LinearLayout.LayoutParams(0, -2, 1f))
-                  izinSatir.addView(waBtn, LinearLayout.LayoutParams(0, -2, 1f))
-                  izinSatir.addView(dndBtn, LinearLayout.LayoutParams(0, -2, 1f))
-                  layout.addView(izinSatir)
-
-                  AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v7.1)")
-                      .setView(scroll)
-                      .setPositiveButton("Kaydet") { _, _ ->
-                          val k = keyInput.text.toString().trim()
-                          val m = modelInput.text.toString().trim().ifEmpty { "gemini-3.5-flash-lite" }
-                          prefs.edit()
-                              .putBoolean("sessiz_bip", swBip.isChecked)
-                              .putBoolean("arka_plan_aktif", swArka.isChecked)
-                              .putBoolean("surekli_otomatik", swSurekli.isChecked)
-                              .putBoolean("direkt_mesaj", swDirekt.isChecked)
-                              .putBoolean("sesli_yanit", swTts.isChecked)
-                              .putString("gemini_key", k)
-                              .putString("gemini_model", m)
-                              .apply()
-                          uyandirmaModu = swArka.isChecked
-                          if (!swBip.isChecked) bipSusturMain(false)
-                          if (swArka.isChecked && !surekli) {
-                              surekliBtn.text = "Hey Android: AÇIK"
-                              status.text = "Sessiz hazır (bildirimden veya dokunarak başlat)"
-                          } else if (!swArka.isChecked && !surekli) {
-                              wakeServisDurdur()
-                              surekliBtn.text = "Sürekli dinle: KAPALI"
-                          }
-                          val mesaj = "Ayarların kaydedildi."
-                          result.text = mesaj
-                          konus(mesaj)
-                      }
-                      .setNegativeButton("Kapat", null)
-                      .show()
-              }
-
-              private fun sec(vararg s: String): String = s.random()
-
-              private val kategoriler = listOf(
-                  Pair(listOf("hesap makinesi"), Intent.CATEGORY_APP_CALCULATOR),
-                  Pair(listOf("takvim"), Intent.CATEGORY_APP_CALENDAR),
-                  Pair(listOf("rehber", "kişiler"), Intent.CATEGORY_APP_CONTACTS),
-                  Pair(listOf("galeri", "fotoğraflar"), Intent.CATEGORY_APP_GALLERY),
-                  Pair(listOf("harita"), Intent.CATEGORY_APP_MAPS),
-                  Pair(listOf("mesajlar"), Intent.CATEGORY_APP_MESSAGING),
-                  Pair(listOf("e-posta", "mail"), Intent.CATEGORY_APP_EMAIL),
-                  Pair(listOf("tarayıcı"), Intent.CATEGORY_APP_BROWSER),
-                  Pair(listOf("müzik"), Intent.CATEGORY_APP_MUSIC)
-              )
-
-              private val ayarTablosu = listOf(
-                  Triple(listOf("uçak"), Settings.ACTION_AIRPLANE_MODE_SETTINGS, "Uçak modu ayarlarını açtım."),
-                  Triple(listOf("mobil veri", "hücresel"), Settings.ACTION_DATA_ROAMING_SETTINGS, "Mobil veri ayarlarını açtım."),
-                  Triple(listOf("konum", "gps"), Settings.ACTION_LOCATION_SOURCE_SETTINGS, "Konum ayarlarını açtım."),
-                  Triple(listOf("nfc"), Settings.ACTION_NFC_SETTINGS, "NFC ayarlarını açtım."),
-                  Triple(listOf("ekran ayar", "görüntü ayar"), Settings.ACTION_DISPLAY_SETTINGS, "Ekran ayarlarını açtım."),
-                  Triple(listOf("pil ayar", "pil tasarruf", "batarya ayar"), Settings.ACTION_BATTERY_SAVER_SETTINGS, "Pil ayarlarını açtım."),
-                  Triple(listOf("depolama"), Settings.ACTION_INTERNAL_STORAGE_SETTINGS, "Depolama ayarlarını açtım."),
-                  Triple(listOf("ses ayar"), Settings.ACTION_SOUND_SETTINGS, "Ses ayarlarını açtım."),
-                  Triple(listOf("uygulama ayar", "uygulamalar"), Settings.ACTION_APPLICATION_SETTINGS, "Uygulama ayarlarını açtım."),
-                  Triple(listOf("erişilebilirlik"), Settings.ACTION_ACCESSIBILITY_SETTINGS, "Erişilebilirlik ayarlarını açtım."),
-                  Triple(listOf("tarih ayar", "saat ayar"), Settings.ACTION_DATE_SETTINGS, "Tarih ve saat ayarlarını açtım."),
-                  Triple(listOf("bluetooth"), Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth ayarlarını açtım."),
-                  Triple(listOf("wifi", "wi-fi", "wi fi"), Settings.ACTION_WIFI_SETTINGS, "Wi-Fi ayarlarını açtım."),
-                  Triple(listOf("hotspot", "bağlantı noktası"), Settings.ACTION_WIRELESS_SETTINGS, "Kablosuz ayarlarını açtım, oradan hotspot'u açabilirsin.")
-              )
-
-              private fun saatSoyle(): String {
-                  val k = Calendar.getInstance()
-                  return "Saat şu an ${saatFormatla(k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE))}."
-              }
-
-              private fun saatFormatla(h: Int, m: Int): String = when {
-                  m == 0 -> "tam $h"
-                  m == 30 -> "$h buçuk"
-                  m < 10 -> "$h sıfır $m"
-                  else -> "$h $m"
-              }
-
-              private fun yukari(k: List<String>): Boolean = k.any {
-                  it.startsWith("art") || it.startsWith("yüksel") || it.startsWith("çoğal") ||
-                      it == "aç" || it.startsWith("fazla") || it.startsWith("güçlendir")
-              }
-
-              private fun asagi(k: List<String>): Boolean = k.any {
-                  it.startsWith("azal") || it.startsWith("kıs") || it.startsWith("düşür") ||
-                      it == "kapa" || it.startsWith("alçalt")
-              }
-
-              private fun trNorm(s: String): String = s.lowercase(tr)
-                  .replace('ğ', 'g').replace('ü', 'u').replace('ş', 's')
-                  .replace('ı', 'i').replace('ö', 'o').replace('ç', 'c')
-                  .replace('â', 'a').replace('î', 'i').replace('û', 'u')
-
-              private fun yaziyaSayiCevir(s: String): String {
-                  val eslesmeler = listOf(
-                      "sıfır" to "0", "bir" to "1", "iki" to "2", "üç" to "3", "dört" to "4",
-                      "dörd" to "4", "beş" to "5", "altı" to "6", "yedi" to "7", "sekiz" to "8",
-                      "dokuz" to "9", "on" to "10", "on bir" to "11", "on iki" to "12",
-                      "on üç" to "13", "on dört" to "14", "on beş" to "15", "yirmi" to "20",
-                      "otuz" to "30", "kırk" to "40", "elli" to "50"
-                  )
-                  var r = s
-                  for ((k, v) in eslesmeler.sortedByDescending { it.first.length }) {
-                      r = r.replace(Regex("(^|\\s)$k(?=\\s|'|$)"), "$1$v")
-                  }
-                  return r
-              }
-
-              private fun whatsappVarMi(q: String): Boolean {
-                  val n = trNorm(q)
-                  return listOf("whatsapp", "vatsap", "whatsap", "watsap", "wp'den", "wp'ten", "wp den", "wp ten").any { it in n } ||
-                      n.split(" ").any { it == "wp" || it == "wapp" }
-              }
-
-              // ---------- KOMUTLAR ----------
-              private fun isle(text: String): String {
-                  val q = text.lowercase(tr)
-                      .replace('’', '\'')
-                      .replace('“', '"')
-                      .replace('”', '"')
-                      .replace(Regex("[,.;!?]+"), " ")
-                      .replace(Regex("\\s+"), " ")
-                      .trim()
-                  val kelimeler = q.split(" ").filter { it.isNotEmpty() }
-                  val son = kelimeler.lastOrNull() ?: ""
-                  val acFiil = kelimeler.any { it == "aç" || it == "açar" || it.startsWith("etkinleştir") || it == "aktif" }
-                  val kapatFiil = kelimeler.any { it.startsWith("kapa") || it == "söndür" || it.startsWith("devre") }
-                  val ayarVar = "ayar" in q
-
-                  // uygulamadan çık / dinlemeyi kapat
-                  if ("dinlemeyi kapat" in q || "dinlemeyi durdur" in q || "kendini durdur" in q || "arka planı kapat" in q || q == "dur" || q == "sus" || q == "durdur") {
-                      hepsiniDurdur()
-                      return "Tamam, dinlemeyi durdurdum."
-                  }
-                  if ("hey android modu" in q || "android modu" in q || "beklemeye geç" in q || "uyku moduna geç" in q || "uyu" == q) {
-                      uyandirmaAc()
-                      return "Sessiz bekleme moduna geçtim. Arka planda bip sesi olmayacak; bildirimden dokununca hemen açılırım."
-                  }
-                  if (q == "çık" || "uygulamadan çık" in q || "uygulamayı kapat" in q) {
-                      surekliDegistir(false)
-                      finishAffinity()
-                      return ""
-                  }
-                  if ("yapay zeka ayar" in q || "api anahtar" in q || "gemini ayar" in q) {
-                      aiAyarlariGoster()
-                      return "Yapay zeka ayarlarını açtım."
-                  }
-                  if ("otomatik gönder" in q || "whatsapp izin" in q || "erişilebilirlik aç" in q) {
-                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                      return "Erişilebilirlik ayarlarını açtım. Sesli Asistan Otomatik Gönderme servisini açarsan WhatsApp mesajlarını senin yerine gönder tuşuna basıp gönderebilirim."
-                  }
-                  if ("neler yapabilirsin" in q || "yardım" in q || "komutlar" in q) {
-                      return "WhatsApp ve SMS mesaj veya konum gönderme, etiketli ve günlü alarm, sayaç, rutin modlar (gece, sabah, araba, toplantı), günlük özet, özel hafıza, birim çevirme, döviz kuru, hava durumu, alışveriş listesi, notlar, arama, uygulama açma, Bluetooth, Wi-Fi, parlaklık, ses, müzik kontrolü ve Türkçe bilgi veya Gemini yapay zeka ile soru cevap yapabilirim."
-                  }
-
-                  // RUTİNLER / MODLAR (Bixby / Alexa / Google Assistant tarzı)
-                  if ("gece modu" in q || "uyku modu" in q || "iyi geceler modu" in q) return rutinGece()
-                  if ("sabah modu" in q || "uyanma modu" in q) return rutinSabah()
-                  if ("toplantı modu" in q || "sinema modu" in q) return rutinToplanti()
-                  if ("araba modu" in q || "sürüş modu" in q) return rutinAraba()
-
-                  // günlük özet / brifing
-                  if ("günlük özet" in q || "sabah özeti" in q || "günü özetle" in q || "brifing" in q || "özet geç" in q) {
-                      return gunlukOzet()
-                  }
-
-                  // ÖZEL HAFIZA ("park yerim B2 katı diye hatırla")
-                  if ("hafızamı temizle" in q || "hafızayı sil" in q || "hafızanı sıfırla" in q) {
-                      sp().edit().remove("hafiza").apply()
-                      return "Hafızamdaki bütün kayıtları sildim."
-                  }
-                  if ("hafızamda ne var" in q || "neyi hatırlıyorsun" in q || "hafızanı oku" in q || "neleri hatırlıyorsun" in q) {
-                      val h = sp().getString("hafiza", "") ?: ""
-                      return if (h.isBlank()) "Hafızamda henüz kayıtlı bir bilgi yok."
-                      else "Hafızamda şunlar var: " + h.trim().replace("\n", ". ") + "."
-                  }
-                  if (("park yerim" in q || "araba nerede" in q || "arabayı nereye" in q || "anahtarım nerede" in q) &&
-                      ("nerede" in q || "hangi" in q || "söyle" in q)
-                  ) {
-                      val h = sp().getString("hafiza", "") ?: ""
-                      val aranan = if ("park" in q || "araba" in q) "park" else "anahtar"
-                      val satir = h.lines().lastOrNull { aranan in it.lowercase(tr) }
-                      if (satir != null) return "Hatırladığım bilgi şöyle: $satir."
-                  }
-                  if (kelimeler.any { it.startsWith("hatırla") } && Regex("\\d+").find(q) == null) {
-                      val bilgi = temizle(q, "diye hatırla", "bunu hatırla", "şunu hatırla", "hatırlasana", "hatırla", "lütfen")
-                      if (bilgi.isNotEmpty()) {
-                          val eski = sp().getString("hafiza", "") ?: ""
-                          sp().edit().putString("hafiza", (eski + "\n" + bilgi).trim()).apply()
-                          return "Tamamdır, aklıma kaydettim: $bilgi."
-                      }
-                  }
-
-                  // MESAJ & WHATSAPP (alarm/not gibi komutlardan ÖNCE kontrol edilir)
-                  val mesajFiil = kelimeler.any {
-                      it in listOf(
-                          "gönder", "göndersene", "gönderir", "gönderebilir", "at", "atsana", "atabilir",
-                          "yaz", "yazsana", "yazar", "yazabilir", "yolla", "yollasana", "yollayabilir", "ilet"
-                      )
-                  }
-                  val waVar = whatsappVarMi(q)
-                  val mesajKelimeVar = kelimeler.any { it.startsWith("mesaj") || it == "sms" }
-                  val sonMesajTekrar = ("son mesaj" in q || "aynı mesaj" in q) && ("tekrar" in q || "yeniden" in q || mesajFiil)
-                  if (sonMesajTekrar) {
-                      val sm = sonMesaj ?: return "Henüz gönderdiğim bir mesaj yok."
-                      val metin = sonMesajMetni ?: return "Son mesajın metni kayıtlı değil."
-                      devam = { onay ->
-                          if (iptalMi(onay)) "Tamam, vazgeçtim."
-                          else if (evetMi(onay)) mesajGonder(sm.first, sm.second, metin, sm.third)
-                          else "Tamam, göndermedim."
-                      }
-                      return "“$metin” mesajını ${sm.second} kişisine tekrar göndereyim mi?"
-                  }
-                  if ((mesajKelimeVar || waVar) && (mesajFiil || "konumumu" in q || "konum" in q)) {
-                      return mesajBaslat(kelimeler, q, waVar)
-                  }
-                  if (waVar && ("diye" in kelimeler || "mesaj" in q) && !ayarVar && !acFiil) {
-                      return mesajBaslat(kelimeler, q, true)
-                  }
-                  if (("mail" in q || "e-posta" in q || "eposta" in q) && mesajFiil) {
-                      startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
-                      return "E-posta yazma ekranını açtım."
-                  }
-
-                  // BİRİM & SICAKLIK DÖNÜŞTÜRÜCÜ
-                  val birimSonuc = birimCevir(q)
-                  if (birimSonuc != null) return birimSonuc
-
-                  // döviz kuru
-                  if (("dolar" in q || "euro" in q || "avro" in q || "sterlin" in q) &&
-                      ("kaç" in q || "ne kadar" in q || "kur" in q || "kuru" in q || "lira" in q || "tl" in q)
-                  ) {
-                      return dovizKuru(q)
-                  }
-
-                  // arama kontrolü
-                  if (("arama" in q || "çağrı" in q) && kelimeler.any { it.startsWith("kapa") || it == "bitir" || it.startsWith("sonlandır") || it.startsWith("reddet") }) {
-                      if (Build.VERSION.SDK_INT >= 28 && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED) {
-                          val tm = getSystemService(Context.TELECOM_SERVICE) as TelecomManager
-                          @Suppress("DEPRECATION")
-                          tm.endCall()
-                          return "Aramayı kapattım."
-                      }
-                      return "Aramayı kapatmak için telefon izni gerekiyor."
-                  }
-                  if (kelimeler.any { it.startsWith("cevapla") } || "aramayı kabul" in q || "aramayı aç" in q) {
-                      if (Build.VERSION.SDK_INT >= 26 && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED) {
-                          val tm = getSystemService(Context.TELECOM_SERVICE) as TelecomManager
-                          @Suppress("DEPRECATION")
-                          tm.acceptRingingCall()
-                          return "Aramayı açtım."
-                      }
-                      return "Aramayı cevaplamak için telefon izni gerekiyor."
-                  }
-                  if (kelimeler.any { it.startsWith("hoparlör") }) {
-                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                      @Suppress("DEPRECATION")
-                      am.isSpeakerphoneOn = !kapatFiil
-                      return if (kapatFiil) "Hoparlörü kapattım." else "Hoparlörü açtım."
-                  }
-
-                  // fener
-                  if ("fener" in q || "el feneri" in q) return fener(!kapatFiil)
-
-                  // Bluetooth / Wi-Fi aç kapat
-                  val bt = "bluetooth" in q || "blutut" in q
-                  val wf = "wifi" in q || "wi-fi" in q || "wi fi" in q
-                  if ((bt || wf) && !ayarVar && (acFiil || kapatFiil)) {
-                      return if (bt) bluetooth(!kapatFiil) else wifi(!kapatFiil)
-                  }
-
-                  // parlaklık
-                  if ("parlaklık" in q && !ayarVar) return parlaklik(q, kelimeler)
-
-                  // sessiz modlar & rahatsız etme
-                  if ("rahatsız etme" in q && kapatFiil) return zilAyarla(AudioManager.RINGER_MODE_NORMAL, "Normal")
-                  if ("rahatsız etme" in q && acFiil) return zilAyarla(AudioManager.RINGER_MODE_SILENT, "Rahatsız etme")
-                  if ("sessize" in q || "sessiz mod" in q || "sessiz yap" in q) return zilAyarla(AudioManager.RINGER_MODE_SILENT, "Sessiz")
-                  if ("titreşim" in q) return zilAyarla(AudioManager.RINGER_MODE_VIBRATE, "Titreşim")
-                  if ("sesli mod" in q || "normal mod" in q || "zil sesini aç" in q) return zilAyarla(AudioManager.RINGER_MODE_NORMAL, "Normal")
-
-                  // ses seviyesi
-                  if (kelimeler.any { it.startsWith("ses") } && !ayarVar) {
-                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                      val mx = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                      val yuzde = Regex("\\d+").find(q)?.value?.toIntOrNull()
-                      if (yuzde != null) {
-                          am.setStreamVolume(AudioManager.STREAM_MUSIC, mx * yuzde.coerceIn(0, 100) / 100, AudioManager.FLAG_SHOW_UI)
-                          return "Sesi yüzde $yuzde yaptım."
-                      }
-                      if ("en yüksek" in q || "maksimum" in q || "sonuna kadar" in q) {
-                          am.setStreamVolume(AudioManager.STREAM_MUSIC, mx, AudioManager.FLAG_SHOW_UI)
-                          return "Sesi sonuna kadar açtım."
-                      }
-                      val art = yukari(kelimeler)
-                      val azal = asagi(kelimeler)
-                      if (art || azal) {
-                          repeat(3) {
-                              am.adjustStreamVolume(
-                                  AudioManager.STREAM_MUSIC,
-                                  if (art) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
-                                  AudioManager.FLAG_SHOW_UI
-                              )
-                          }
-                          return if (art) sec("Sesi biraz yükselttim.", "Tamamdır, ses yükseldi.")
-                          else sec("Sesi biraz kıstım.", "Tamamdır, ses azaldı.")
-                      }
-                  }
-
-                  // müzik kontrolü
-                  val muzik = "müzik" in q || "şarkı" in q || "parça" in q
-                  if (muzik || q == "devam et" || q == "duraklat") {
-                      val tus = when {
-                          "sonraki" in q || "ileri" in q || kelimeler.any { it.startsWith("geç") } -> KeyEvent.KEYCODE_MEDIA_NEXT
-                          "önceki" in q || "geri" in q -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
-                          "durdur" in q || "duraklat" in q || kelimeler.any { it.startsWith("kapa") } -> KeyEvent.KEYCODE_MEDIA_PAUSE
-                          "devam" in q || "oynat" in q || "başlat" in q -> KeyEvent.KEYCODE_MEDIA_PLAY
-                          else -> -1
-                      }
-                      if (tus != -1) {
-                          medya(tus)
-                          return when (tus) {
-                              KeyEvent.KEYCODE_MEDIA_NEXT -> "Sonraki şarkıya geçtim."
-                              KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "Önceki şarkıya döndüm."
-                              KeyEvent.KEYCODE_MEDIA_PAUSE -> "Müziği durdurdum."
-                              else -> "Müziği başlattım."
-                          }
-                      }
-                  }
-
-                  // kronometre
-                  if ("kronometre" in q) {
-                      return try {
-                          startActivity(Intent(AlarmClock.ACTION_SHOW_TIMERS))
-                          "Kronometre ve zamanlayıcı ekranını açtım."
-                      } catch (_: Exception) {
-                          "Kronometreyi açamadım."
-                      }
-                  }
-
-                  // sayaç / hatırlatma
-                  if ("sayaç" in q || "zamanlayıcı" in q || "geri sayım" in q) {
-                      return sayacKur(q)
-                  }
-                  if (kelimeler.any { it.startsWith("hatırlat") }) {
-                      return hatirlatmaKur(q)
-                  }
-
-                  // gelişmiş alarm (etiket, gün, göreceli süre, yazılı saatler)
-                  if ("alarm" in q || "uyandır" in q) {
-                      return alarmKur(q)
-                  }
-
-                  // alışveriş listesi
-                  if ("alışveriş" in q || "market liste" in q) {
-                      return alisverisIsle(q)
-                  }
-
-                  // notlar
-                  if ("son notu sil" in q || "son notumu sil" in q) {
-                      val satirlar = (sp().getString("notlar", "") ?: "").lines().filter { it.isNotBlank() }
-                      if (satirlar.isEmpty()) return "Silinecek notun yok."
-                      val silinen = satirlar.last()
-                      sp().edit().putString("notlar", satirlar.dropLast(1).joinToString("\n")).apply()
-                      return "Son notunu sildim: $silinen."
-                  }
-                  if ("notları sil" in q || "notları temizle" in q || "notlarımı sil" in q) {
-                      sp().edit().remove("notlar").apply()
-                      return "Bütün notlarını sildim."
-                  }
-                  if ("notlarım" in q || "notları oku" in q || "notları söyle" in q || "notlarımı oku" in q) {
-                      val n = sp().getString("notlar", "") ?: ""
-                      return if (n.isBlank()) "Kayıtlı notun yok." else "Notların şöyle. " + n.trim().replace("\n", ". ")
-                  }
-                  if (q.startsWith("not al") || "not et" in q || q.startsWith("not yaz") || "not defterine" in q) {
-                      val n = temizle(q, "not defterine", "not al", "not et", "not yaz", "şunu", "bunu")
-                      if (n.isEmpty()) {
-                          devam = { metin ->
-                              sp().edit().putString("notlar", (sp().getString("notlar", "") ?: "") + "\n" + metin).apply()
-                              "Tamam, not aldım: $metin."
-                          }
-                          return "Ne not alayım?"
-                      }
-                      sp().edit().putString("notlar", (sp().getString("notlar", "") ?: "") + "\n" + n).apply()
-                      return "Tamam, not aldım: $n."
-                  }
-
-                  if ("takvim" in q && ("ekle" in q || "oluştur" in q || "etkinlik" in q)) {
-                      val baslik = temizle(q, "takvime", "takvim", "etkinlik", "ekle", "oluştur", "bir")
-                      val i = Intent(Intent.ACTION_INSERT)
-                      i.data = CalendarContract.Events.CONTENT_URI
-                      i.putExtra(CalendarContract.Events.TITLE, if (baslik.isEmpty()) "Yeni etkinlik" else baslik)
-                      startActivity(i)
-                      return "Takvimde yeni etkinlik ekranını açtım."
-                  }
-                  if ("kişi ekle" in q || "rehbere ekle" in q || "yeni kişi" in q) {
-                      val i = Intent(ContactsContract.Intents.Insert.ACTION)
-                      i.type = ContactsContract.RawContacts.CONTENT_TYPE
-                      startActivity(i)
-                      return "Yeni kişi ekranını açtım."
-                  }
-
-                  // kamera
-                  if (("fotoğraf" in q || "resim" in q || "selfie" in q) && (kelimeler.any { it.startsWith("çek") } || "selfie" in q)) {
-                      startActivity(Intent(MediaStore.ACTION_IMAGE_CAPTURE))
-                      return "Kamerayı açtım, gülümse!"
-                  }
-                  if ("video" in q && (kelimeler.any { it.startsWith("çek") || it.startsWith("kaydet") })) {
-                      startActivity(Intent(MediaStore.ACTION_VIDEO_CAPTURE))
-                      return "Video kaydını açtım."
-                  }
-
-                  // konum, navigasyon
-                  if ("neredeyim" in q || "konumum" in q || "konumumu göster" in q) return konumum()
-                  if ("yol tarif" in q || "navigasyon" in q || kelimeler.any { it.startsWith("götür") } || (son == "git" && kelimeler.size > 1)) {
-                      val yer = kelimeler
-                          .filter { it !in listOf("yol", "tarif", "tarifi", "et", "navigasyon", "başlat", "götür", "git", "bana", "beni", "lütfen") }
-                          .map { it.substringBefore("'") }
-                          .joinToString(" ")
-                      if (yer.isEmpty()) return "Nereye gidelim?"
-                      try {
-                          startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(yer))))
-                      } catch (_: Exception) {
-                          startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(yer))))
-                      }
-                      return "Tamam, $yer için yol tarifini açıyorum."
-                  }
-                  if ("yakınımda" in q || "yakınımdaki" in q || "yakında" in q || "en yakın" in q) {
-                      val yer = temizle(q, "yakınımdaki", "yakınımda", "yakında", "en yakın", "nerede", "bul", "var mı", "göster")
-                      if (yer.isEmpty()) return "Neyi arayayım?"
-                      startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(yer))))
-                      return "Haritada $yer arıyorum."
-                  }
-
-                  // hava durumu
-                  if ("hava" in kelimeler || "havalar" in kelimeler || "hava durumu" in q) return havaDurumu()
-
-                  // eğlence
-                  if ("zar" in kelimeler) return "Zar attım, ${kotlin.random.Random.nextInt(1, 7)} geldi."
-                  if ("yazı tura" in q || "yazı-tura" in q) return if (kotlin.random.Random.nextBoolean()) "Yazı geldi." else "Tura geldi."
-                  if ("rastgele sayı" in q || "sayı tut" in q) {
-                      val n = Regex("\\d+").findAll(q).map { it.value.toInt() }.toList()
-                      val a = if (n.size >= 2) minOf(n[0], n[1]) else 1
-                      val b = if (n.size >= 2) maxOf(n[0], n[1]) else 100
-                      return "Aklımdan ${kotlin.random.Random.nextInt(a, b + 1)} sayısını tuttum."
-                  }
-
-                  // hesap makinesi
-                  val hm = q.replace("artı", "+").replace("eksi", "-").replace("çarpı", "*").replace("kere", "*")
-                      .replace("bölü", "/").replace("kaç eder", "").replace("kaçtır", "").replace("kaç yapar", "")
-                      .replace("hesapla", "").replace("eşittir", "").replace("=", "").replace(",", ".").trim()
-                  if (Regex("^[0-9.+\\-*/x×÷ ]+$").matches(hm) && Regex("[+\\-*/x×÷]").containsMatchIn(hm) && Regex("\\d").containsMatchIn(hm)) {
-                      val r = hesapla(hm) ?: return "Bu işlemi hesaplayamadım."
-                      return "Sonuç ${sayiYaz(r)}."
-                  }
-
-                  // telefon durumu
-                  if ((kelimeler.any { it.startsWith("pil") } || "şarj" in q || "batarya" in q) && !ayarVar) {
-                      return pilMetni()
-                  }
-                  if ("depolama" in q && ("boş" in q || "kaç" in q || "ne kadar" in q) && !ayarVar) {
-                      val st = StatFs(Environment.getDataDirectory().path)
-                      val bos = st.availableBytes / (1024.0 * 1024.0 * 1024.0)
-                      val top = st.totalBytes / (1024.0 * 1024.0 * 1024.0)
-                      return "Depolamanın ${"%.0f".format(tr, top)} gigabaytından ${"%.1f".format(tr, bos)} gigabaytı boş."
-                  }
-                  if (("ram" in kelimeler || "bellek" in q) && !ayarVar) {
-                      val mi = ActivityManager.MemoryInfo()
-                      (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
-                      val bos = mi.availMem / (1024.0 * 1024.0 * 1024.0)
-                      val top = mi.totalMem / (1024.0 * 1024.0 * 1024.0)
-                      return "Belleğin ${"%.1f".format(tr, top)} gigabaytından ${"%.1f".format(tr, bos)} gigabaytı boş."
-                  }
-                  if ("internet var mı" in q || "bağlantı var mı" in q || "internete bağlı" in q) {
-                      return internetMetni()
-                  }
-                  if ("telefon modeli" in q || "android sürümü" in q || "hangi telefon" in q) {
-                      return "Telefonun ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} sürümü çalışıyor."
-                  }
-
-                  // saat, tarih
-                  if ("saat" in q && !ayarVar && kelimeler.size <= 4) return saatSoyle()
-                  if (("tarih" in q || "bugün günlerden" in q || "hangi gün" in q) && !ayarVar) {
-                      return "Bugün " + SimpleDateFormat("d MMMM EEEE", tr).format(Date()) + "."
-                  }
-
-                  // arama, müzik çalma
-                  val aramaSonu = son == "ara" || son == "araştır" || son == "arat"
-                  if ("youtube" in q && aramaSonu) {
-                      val t = temizle(q, "youtube'da", "youtube da", "youtubeda", "youtube'de", "youtube", "araştır", "ara")
-                      if (t.isEmpty()) return "Ne arayayım?"
-                      git("https://www.youtube.com/results?search_query=" + Uri.encode(t))
-                      return sec("Tamam, YouTube'da $t için bakıyorum.", "Hemen YouTube'da $t arıyorum.")
-                  }
-                  if ("spotify" in q && (aramaSonu || kelimeler.any { it.startsWith("çal") } || acFiil)) {
-                      val t = temizle(q, "spotify'da", "spotify da", "spotifyda", "spotify", "araştır", "ara", "çal", "aç")
-                      if (t.isNotEmpty()) {
-                          try {
-                              startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:" + Uri.encode(t))))
-                              return "Spotify'da $t arıyorum."
-                          } catch (_: Exception) {
-                              git("https://open.spotify.com/search/" + Uri.encode(t))
-                              return "Spotify'da $t açıyorum."
-                          }
-                      }
-                  }
-                  if (kelimeler.any { it.startsWith("çal") }) {
-                      val t = temizle(q, "çalsana", "çalar mısın", "çal", "şarkısını", "şarkıyı", "şarkı", "müzik", "bir", "bana", "lütfen")
-                      if (t.isEmpty()) {
-                          medya(KeyEvent.KEYCODE_MEDIA_PLAY)
-                          return "Müziği başlattım."
-                      }
-                      git("https://www.youtube.com/results?search_query=" + Uri.encode(t))
-                      return sec("Tamam, $t açıyorum.", "Hemen $t çalıyorum.")
-                  }
-                  if ("google" in q || son == "araştır" || "internette" in q) {
-                      val t = temizle(q, "google'da", "google da", "googleda", "google", "internette", "araştır", "ara")
-                      if (t.isEmpty()) return "Ne arayayım?"
-                      git("https://www.google.com/search?q=" + Uri.encode(t))
-                      return sec("Tamam, $t diye aratıyorum.", "Hemen bakıyorum, $t aranıyor.")
-                  }
-
-                  // ayar ekranları
-                  if (ayarVar || acFiil) {
-                      for ((anahtarlar, eylem, soz) in ayarTablosu) {
-                          if (anahtarlar.any { it in q }) {
-                              startActivity(Intent(eylem))
-                              return soz
-                          }
-                      }
-                  }
-                  if (q == "ayarları aç" || q == "ayarlar" || q == "ayarlar aç") {
-                      startActivity(Intent(Settings.ACTION_SETTINGS))
-                      return "Ayarları açıyorum."
-                  }
-
-                  // rehber
-                  if (kelimeler.any { it.startsWith("numara") } && ("kaç" in q || "söyle" in q || "nedir" in q)) {
-                      val isim = kelimeler.takeWhile { !it.startsWith("numara") }.joinToString(" ")
-                      if (isim.isEmpty()) return "Kimin numarasını söyleyeyim?"
-                      val b = rehberBul(isim) ?: return "Rehberde $isim diye birini bulamadım."
-                      val ad = b.first.replaceFirstChar { it.titlecase(tr) }
-                      val no = b.second.filter { it.isDigit() || it == '+' }.toList().joinToString(" ")
-                      return "$ad kişisinin numarası $no."
-                  }
-                  if (son == "ara" && kelimeler.size > 1) {
-                      return kisiAra(kelimeler.dropLast(1).joinToString(" "))
-                  }
-                  if ((son == "aç" || son == "çalıştır" || son == "başlat") && kelimeler.size > 1) {
-                      return uygulamaAc(kelimeler.dropLast(1).joinToString(" "))
-                  }
-
-                  // kısa sohbet
-                  if ("günaydın" in q) return sec("Günaydın Ümit! Güzel bir gün olsun.", "Günaydın! Umarım iyi uyumuşsundur.")
-                  if ("iyi geceler" in q) return sec("İyi geceler Ümit, tatlı rüyalar.", "İyi geceler, dinlen bakalım.")
-                  if ("görüşürüz" in q || "hoşça kal" in q) return sec("Görüşürüz Ümit, ihtiyacın olursa buradayım.", "Hoşça kal, kendine iyi bak.")
-                  if ("teşekkür" in q || "sağ ol" in q || "sağol" in q) return sec("Rica ederim, ne demek!", "Her zaman, Ümit.")
-                  if ("nasılsın" in q) return sec("İyiyim, sorduğun için sağ ol! Sen nasılsın?", "Gayet iyiyim, enerjim yerinde. Sen nasılsın?")
-                  if ("ne yapıyorsun" in q) return "Seni dinliyorum, ne istersen yapmaya hazırım."
-                  if ("adın ne" in q || "kimsin" in q || "ismin ne" in q) {
-                      return "Ben senin sesli asistanınım. Telefonu sesinle yönetmek ve sorularını yanıtlamak için buradayım."
-                  }
-                  if ("fıkra" in q || "espri" in q || "şaka" in q) {
-                      return sec(
-                          "Temel'e sormuşlar, neden saat takmıyorsun? Demiş ki, zaman zaten geçiyor, ben ne yapayım.",
-                          "Bilgisayar neden hiç üşümez? Çünkü her zaman Windows'u açıktır.",
-                          "Adamın biri telefona sormuş, neden hep şarjda duruyorsun? Telefon demiş ki, sensiz yaşayamıyorum."
-                      )
-                  }
-                  if ("merhaba" in q || "selam" in q) return sec("Merhaba Ümit! Nasıl yardımcı olabilirim?", "Selam Ümit, buradayım. Ne yapalım?")
-
-                  // KATMAN 2 & 3: Gemini Yapay Zeka (anahtar varsa) veya Ücretsiz Türkçe Wikipedia (anahtarsız!)
-                  val apiKey = sp().getString("gemini_key", "") ?: ""
-                  if (apiKey.isNotBlank()) {
-                      return geminiSor(text, apiKey)
-                  }
-                  if (bilgiSorusuMu(q)) {
-                      return wikiSor(q)
-                  }
-                  return "Bunu telefon komutu olarak çıkaramadım. Sağ üstteki ayar simgesinden Gemini API anahtarı eklersen her türlü soruya yapay zeka ile cevap verebilirim."
-              }
-
-              // ---------- YAPAY ZEKA & BİLGİ ----------
-              private fun bilgiSorusuMu(q: String): Boolean {
-                  val kaliplar = listOf(
-                      "kimdir", "nedir", "hakkında bilgi", "ne demek", "neresidir",
-                      "nerede bulunur", "nasıl oluşur", "ne işe yarar", "kim icat", "ne zaman"
-                  )
-                  return kaliplar.any { it in q } || q.endsWith(" kim") || q.endsWith(" ne")
-              }
-
-              private fun geminiCagir(model: String, soru: String, apiKey: String): Pair<Int, String> {
-                  var conn: HttpURLConnection? = null
-                  return try {
-                      val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
-                      conn = url.openConnection() as HttpURLConnection
-                      conn.requestMethod = "POST"
-                      conn.connectTimeout = 7000
-                      conn.readTimeout = 10000
-                      conn.doOutput = true
-                      conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                      conn.setRequestProperty("x-goog-api-key", apiKey)
-
-                      val body = JSONObject()
-                      val sysPart = JSONObject().put(
-                          "text",
-                          "Sen Türkçe konuşan hızlı ve net bir Android sesli asistanısın. Kısa, doğal ve sesli okunmaya uygun cevap ver (en fazla 2-3 cümle, markdown kullanma)."
-                      )
-                      body.put("system_instruction", JSONObject().put("parts", JSONArray().put(sysPart)))
-                      val userPart = JSONObject().put("text", soru)
-                      body.put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(userPart))))
-                      body.put("generationConfig", JSONObject().put("maxOutputTokens", 180).put("temperature", 0.6))
-
-                      conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-                      val code = conn.responseCode
-                      val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                      val raw = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                      if (code in 200..299) {
-                          val metin = JSONObject(raw)
-                              .getJSONArray("candidates")
-                              .getJSONObject(0)
-                              .getJSONObject("content")
-                              .getJSONArray("parts")
-                              .getJSONObject(0)
-                              .getString("text")
-                              .replace("*", "")
-                              .replace("#", "")
-                              .trim()
-                          Pair(code, metin.ifEmpty { "Yapay zekadan boş cevap geldi." })
-                      } else {
-                          Pair(code, "")
-                      }
-                  } catch (_: Exception) {
-                      Pair(-1, "")
-                  } finally {
-                      conn?.disconnect()
-                  }
-              }
-
-              private fun geminiSor(soru: String, apiKey: String): String {
-                  val secili = (sp().getString("gemini_model", "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite").trim()
-                  val denenecek = listOf(secili, "gemini-3.5-flash-lite", "gemini-3.8-flash").distinct()
-                  bekliyor = true
-                  status.text = "Yapay zeka düşünüyor..."
-                  Thread {
-                      var sonKod = -1
-                      var sonuc = ""
-                      for (m in denenecek) {
-                          val (kod, metin) = geminiCagir(m, soru, apiKey)
-                          sonKod = kod
-                          if (kod in 200..299) {
-                              sonuc = metin
-                              if (m != secili) {
-                                  sp().edit().putString("gemini_model", m).apply()
-                              }
-                              break
-                          }
-                          if (kod != 404) break
-                      }
-                      val cevap = if (sonuc.isNotEmpty()) sonuc
-                      else if (sonKod == -1) "Yapay zekaya şu an bağlanamadım, internet bağlantını kontrol eder misin?"
-                      else "Yapay zeka yanıt veremedi (hata $sonKod). Ayarlardan API anahtarını kontrol eder misin?"
-                      cevapGoster(cevap)
-                  }.start()
-                  return ""
-              }
-
-              private fun wikiSor(q: String): String {
-                  val konu = temizle(
-                      q, "kimdir", "nedir", "hakkında bilgi ver", "hakkında bilgi", "hakkında",
-                      "ne demek", "neresidir", "nerede bulunur", "bana", "söyle", "anlat", "?"
-                  ).trim()
-                  if (konu.length < 2) return "Ne hakkında bilgi vereyim?"
-                  bekliyor = true
-                  status.text = "Bilgi aranıyor..."
-                  Thread {
-                      val sonuc = try {
-                          val enc = URLEncoder.encode(konu, "UTF-8")
-                          val searchUrl = "https://tr.wikipedia.org/w/api.php?action=opensearch&search=$enc&limit=1&namespace=0&format=json"
-                          val searchRaw = httpGet(searchUrl)
-                          val arr = JSONArray(searchRaw)
-                          val titles = arr.getJSONArray(1)
-                          if (titles.length() == 0) {
-                              "Türkçe Wikipedia'da $konu hakkında kısa bilgi bulamadım. İstersen Google'da aratabilirim."
-                          } else {
-                              val baslik = titles.getString(0)
-                              val slug = URLEncoder.encode(baslik.replace(" ", "_"), "UTF-8")
-                              val sumRaw = httpGet("https://tr.wikipedia.org/api/rest_v1/page/summary/$slug")
-                              val ozet = JSONObject(sumRaw).optString("extract", "").trim()
-                              if (ozet.isEmpty()) "$baslik hakkında özet bulamadım."
-                              else if (ozet.length > 360) ozet.substring(0, 360).substringBeforeLast(".") + "."
-                              else ozet
-                          }
-                      } catch (_: Exception) {
-                          "Bilgiye şu an ulaşamadım, internet bağlantını kontrol eder misin?"
-                      }
-                      cevapGoster(sonuc)
-                  }.start()
-                  return ""
-              }
-
-              private fun httpGet(urlStr: String): String {
-                  var c: HttpURLConnection? = null
-                  try {
-                      c = URL(urlStr).openConnection() as HttpURLConnection
-                      c.connectTimeout = 7000
-                      c.readTimeout = 7000
-                      c.setRequestProperty("User-Agent", "SesliAsistanAndroid/3.0")
-                      return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                  } finally {
-                      c?.disconnect()
-                  }
-              }
-
-              // ---------- RUTİNLER ----------
-              private fun rutinGece(): String {
-                  fener(false)
-                  try {
-                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                      am.ringerMode = AudioManager.RINGER_MODE_SILENT
-                  } catch (_: Exception) {
-                  }
-                  try {
-                      if (Settings.System.canWrite(this)) {
-                          Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-                          Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 15)
-                      }
-                  } catch (_: Exception) {
-                  }
-                  return "Gece modu açıldı: fener kapandı, telefon sessize alındı ve parlaklık kısıldı. İyi geceler!"
-              }
-
-              private fun rutinSabah(): String {
-                  try {
-                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                      am.ringerMode = AudioManager.RINGER_MODE_NORMAL
-                  } catch (_: Exception) {
-                  }
-                  return gunlukOzet()
-              }
-
-              private fun rutinToplanti(): String {
-                  val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                  try {
-                      am.ringerMode = AudioManager.RINGER_MODE_SILENT
-                  } catch (_: Exception) {
-                  }
-                  try {
-                      am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
-                  } catch (_: Exception) {
-                  }
-                  return "Toplantı modu açıldı: telefon sessize alındı ve medya sesi kapatıldı."
-              }
-
-              private fun rutinAraba(): String {
-                  val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                  val mx = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                  am.setStreamVolume(AudioManager.STREAM_MUSIC, (mx * 0.8).toInt(), 0)
-                  bluetooth(true)
-                  return "Araba modu hazır: medya sesi yüzde 80'e ayarlandı ve Bluetooth açılıyor."
-              }
-
-              // ---------- BİRİM & SICAKLIK DÖNÜŞTÜRÜCÜ ----------
-              private fun birimCevir(q: String): String? {
-                  if ("kaç" !in q) return null
-                  val m = Regex("(-?\\d+(?:[.,]\\d+)?)").find(q) ?: return null
-                  val v = m.groupValues[1].replace(",", ".").toDoubleOrNull() ?: return null
-                  val vs = sayiYaz(v)
-                  return when {
-                      ("km" in q || "kilometre" in q) && "mil" in q -> "$vs kilometre yaklaşık ${"%.2f".format(tr, v * 0.621371)} mil."
-                      "mil" in q && ("km" in q || "kilometre" in q) -> "$vs mil yaklaşık ${"%.2f".format(tr, v * 1.60934)} kilometre."
-                      ("kg" in q || "kilo" in q) && ("pound" in q || "libre" in q || "lb" in q) -> "$vs kilo yaklaşık ${"%.2f".format(tr, v * 2.20462)} pound."
-                      ("pound" in q || "libre" in q || "lb" in q) && ("kg" in q || "kilo" in q) -> "$vs pound yaklaşık ${"%.2f".format(tr, v * 0.453592)} kilo."
-                      ("cm" in q || "santim" in q) && ("inç" in q || "inch" in q) -> "$vs santimetre yaklaşık ${"%.2f".format(tr, v / 2.54)} inç."
-                      ("inç" in q || "inch" in q) && ("cm" in q || "santim" in q) -> "$vs inç yaklaşık ${"%.2f".format(tr, v * 2.54)} santimetre."
-                      ("derece" in q || "celsius" in q || "santigrat" in q) && "fahrenheit" in q -> "$vs derece yaklaşık ${"%.1f".format(tr, v * 9.0 / 5.0 + 32.0)} fahrenheit."
-    
+          F=.github/workflows/build.yml
+          if [ "$(tail -n 1 $F)" != "#END" ]; then
+            echo "HATA: build.yml eksik yapistirilmis. Dosyanin sonu #END olmali."
+            exit 1
+          fi
+          grep '^#B ' $F | cut -c4- | base64 -d | tar xz
+          test -f app/build.gradle.kts
+          test -f app/src/main/java/com/umit/asistan/MainActivity.kt
+          ls -R app/src/main | head -40
+      - name: Derle
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SesliAsistan-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+#B H4sIAAAAAAAAA+w8TXPbyLE++1fMslIb8IULi5RkefV27VAkZXFNiXwEZddupYo1IobkmCCADADK9MZVub3f8FJJ+bjX7CUn3+T9
+#B I/tLXvcAIIEBQFL+SlLxVNkkMT09PdOf0z2Qfu/OR2970I4OD+UnNPVTfq8e7ler1dphdR+fHx3tVe+Qw49P2p07gedTQcgd4Tj+
+#B Jrht/f+mTb/nMd/n9sTTJ4KaFtNnvveB50AG3z84KOT//v7Biv97R/fv7FX3D/drd8jeB6Yjt/2H89+1ggm3z6lNJ2zObJ/8eJdA
+#B E8x1PO47gjOP/EgmjjOxmFb+bzKnC2Y3AFBQC3+HQtOTWHqO8PEpeXX31V2Tucw2mT1a9pnnWIHPnXeeRiJEBvSE85yNfN2mc0a+
+#B JSWDeRavexx4aJfucntkBSbTSsfUdUvlu//svf13aPo92KuP7ANuY/9D/d87OKp9tv+fooX8vwq4ZX40B7DF/lf371cz9v/ws/3/
+#B JC20/15kj7mplUbOXKe2KRxu6iAbFh9RtN2lMlkw4cE3UnqgH+q10mqEIyb6c+ZfCQqY9JnjW9yOUSSHVfWv9dpBCWx51BnNitbc
+#B c+lImnScPphzX6exWUcQeOpyixnmDGD2D+Qzk41pYPkNxx7zSYQKW4LotlmMEtuc2yHK2sHqGYjDhPnR4werx9EqGo6JZFYP1I6L
+#B yCUd6dUQ/yv5v8cnNkRXIZFegkqY42SJg7SSya6CCWzUulOOBLfITmHRgHUMH1pJ1+9JUH3GlrIXfFxmRI963rUj5MJjHqSgYHDd
+#B 4tRLAEis8DwDuBHZq8QyI/50Xdz15DI9JxAj1oBuYMgVt7i/BGTf0QV9Gu6b/rTVN9rdi2H1SGHBLQaFRISSt6KBPF/MBxITkl89
+#B Kskw4p+tcP9iLbT/nhh9xBjg9v6/Wrv/+fz3Sdqa/3Ow3h9HCG7P/1pt7/Az/z9FU/j/HGzsBxeC2/N/HwzAZ/5/ipbHf3DmH1QG
+#B 3oH/R3sHn/n/KVoR/zFe/lBCcHv+H9y///n8/0naRv5H56X3lYPb8//+fu2z/n+SthP/z6GrPvL5Ag5i+uzW24AMLsz/7Nf2Do4U
+#B /teqtaP9z/mfT9FcOprRCSNqjuTuXT53HeGTOBV0Tm0+Zp6vPgfx0WPZ2NQX5v5FLojFhN/k1HImaveVFTAfdn6qn8Tf6iZ1/Syi
+#B kWP7zPb1Bn6+yJAZd7flx+beU25tmMCd671w0wqWNBHUnfKRB6RYTnHvYOmyMR2xQgBT0Gt6ZTH9saAmh6mb0QN1xJQK85oKpo/o
+#B nAla0xvyswHP6QhWAgwFfDuOKliU5YQZNb0TfdkKUIBozkxO9XpgcqcAwmaSizbbLDkIdsH8a0fMGtSlMk3EWWaZCHYpeN7jaz7m
+#B +jP4r2AGx9NPqA8bWEQCAmDmPPe5bWY5BR0te8GFY89zpBB6zygOy5uo4zhubofhU/80s2xXOAtuMgHKRcW8AdyZFYI0qMVskwpU
+#B HZSYYkAAgH5vK+A5MtnAdGQhiBGVnVUAz2VsNNX7bORMbI6C1AH5ZXZ27WnIl0zk63YEZsiPNXABmO+DZoL9GDjhgA1glyga1B6x
+#B nnAmgnleEaE+sxja10H4WSBMCOVOHXupG3OvEOYFGik38NF6qL0Lzq7RWOSZYtn3hC1bi5wtkp3PuG061wUTX3NzAhpzEvh+VvWj
+#B zpbJ/UGO6Y26TwXYlw5dOkERxJkj+EsUMcsYCceyngJZBaAdbjMqNmLbisO45n6WwVEnLiQ5VtY4PDBv3xndi7oQdJnb073C+nTc
+#B hdGUtDRnvu9e9juxVVtv4QoCevOeteyRY67ZIbukEBjwxGJN6rNTR8xpesrA59ZKq7M9OCr7FO02WKy7I4t6HkmGfOSYxF+1coUk
+#B 1UPv2m3Q0ljyyY93ZSbeFXwBkxAL/uPQTxYQY4HOHKcGp0ARQqy085io+vqIfEvswLKK8Tvi6ph0xZVkWyEUBDd+EBGyGRJUOrD8
+#B XSC9QLCZxU98+5hEKpJemkV8AfSHW6yVfFGqkNKgH9VvknDT0AEAcOQKtNDw6yCUyJPwl1ZWR66IwGoRtTyW6Q+WgJCDrJw7ZlAI
+#B 5diyvpXfeYUTLB1RCGCyBZ0fE00zfAHGvUy+ekiir7n8W41pgvTI+tledl0QSjCPPgdGCA4y/02IsELizxPHsRi1H8YzkHv3iO1U
+#B CDUr5JoW4jtnvs2PIyyF1Ak2vWKiQUdTdkxQzL/pUS4UGh4+hOFs7vpLhNCyvElg+YHOKYhJx7EnuNxOWmHGgU1MV1scE3BmZQDQ
+#B FuS/UBJlGQ1iQu65Fl0C7UKGiMz2QCvLuu8AvDIx4vJcDbFgQRPiPWb2BBszwcBpeVopLodWSBQ06+fdZmvY67ef1getckiZs2BC
+#B gMeW6By7IRjg1jy6YGbbxuEjhhEIQ8lHgX2UrGN6AYruhlHrAua1dD86Nc1Ti048LeWO9NDS9yCgnXv6aaf+ePik1eoNjUa/1boY
+#B di/WePiYaDIoi2uEutF8MmxfDMjDb0ntKFNlxZ1xrp9NGajWaMZMzRcBK6swg0DY4FAYs7u2AvGKMFAFBe3vjcB1MSbQSs1Wr99q
+#B 1AdAilKvve2SjbPus+GzM1hwp9t40mqCxSPbxgwu+xd52/RK3fjQLp5gFGhJDZef+kmn3niiwtoQYkxkkF8Avy6Og0mbOVhKT7h/
+#B zZ9yb00K2G3ojwx3tk+H7e/aDYuPZgk3k9xHZHls/f70p7ShU/mNbcpcD2x3MxBmILQ0T3K5KYUgnKDJJnicEjli8ipnc2HtyF+5
+#B MlhLJbkNKW5pX1Ur5KtquZzeu8DD4nUy2lE2CAB0vD4HURPyQwFGHRi0G/VOCn4ShogAGwWLeqN1MWj1h2fdfvuH7sVAgQcG9GAR
+#B YOi0vQqap4MDCAPg6145RewV9SyOvI49pkJr2C/jF3l5r2V03v6d1I23fzcG9YtSHpwBrh+vW+yP1V6LYfhtuHTEQ0uqZ2FQcQGJ
+#B lExt78UptJOjg2ZsLbOURUdyXEL0VW+2TuuXncHwpNtpqvBFG7m2f1Kpinck7E+t9MFY7U2tItSyZ2dtNNAK4I7kZPn5IMPOBGHI
+#B qqYzA+u/YCDPdvDL61JKPGL5DjelnNsX4ivn6gXAbdOLWmW1pEG3l1QS8PUGffua3LzxIFT7nrp0SX5gM0q+JF3fgcAYBPLxzT8g
+#B qhEQX9SXVMB5+O3P5CqAKC1IiS+FTgjhirkVAax25de//F8ptzPiZa02znTniGRr76SWFcl4wFamStKvJiFAKk+UMG0AoHtT6rIc
+#B ML37NKHwEpKtCDw4CJO1ZRUAIh9nxjSQnipKz4sHD4qUK17JFR3NJsKBKAGIACx5e5Mx9ITyiGn8sQMPhbwNnFq75abdS1p+0FzV
+#B yqHZws+EHKH/jH+2LpoJii0XluGeUzHhKA84di/dPZd9LbkW3IMH+bIdLa2CYxJSGx4tiiUt7E/ZhaOx2rvdLkSAW0VojTC2C7Ck
+#B WmTkV18zeGXsRCEggA0HxlT3xgAF/2rjSjIaSDsJsZldqrqfdAeD7nliatj7KweOWPMkd6oHBfsfUlrBYWmjcfb255cW2IGZMw98
+#B cvMTniwET1E6mnI3TCLgaSwnN6EwbQ2vc0+Fh0CpZaO2manDU3KuvnO92ddHQJv8fY4Hj0eluVu9v+Ju+DXNpSl/KY+SFihid6yl
+#B 4pzS45s3tnXzZkZu/vGS+SXiO6Q0ST+rpEec0QUlEGwF8yAEnyYeKLBNB5SdzOjNT2TQCaHN9SOLC6qOeMzAZc8h2ItIWf1U4J5N
+#B qe/VXZfM8fwXAl/jM+q6v4UzSficTEJ3oY4++u2SgRpTMQ9HevSKTsn6KZkFmTEXji/dTTTEjn+C4IFHVaHrIJC/vIbzFgcXKwfQ
+#B xBPJCzbneSPP2JLUo/uZ4f7Cg/iSbd5W1NtrXxiOWErX+RJdJ131rAatpWMMRlPTGPhVBnol1adMQA+lxKjRtsx8LIrtHDZ/ETvU
+#B EGleZ04YGPXu7E/X8EktOCivAqDUz3JmGaNtLhYbAOkjR4Dn6gOcjPxC5wD0nFoO9XPgNzrbBNDuDjdaasrfjhL+drUkaYpT9iNt
+#B i2toixVisr7vQd4mZx25FJWgQa3w/BRJzqs09shWxebbX1Rwxrxja8LaxtDR6LQl897P33i5/ubrg3x3syaqgiMTLmedIgQMYY5Q
+#B PQusINYnpJs34akW5NVix+RJvVfvtEtFQ2ItuT/Og+Be3bIa1PUyDigBtMNZIwW8W7wgD4db1CdXc2q5mpNWmv39U9nUflVfvv76
+#B 9PTrB3t7WX1JLCmlMwmVSa86K9xqduCL6IEarF5tkcaa3L/DZKAaSmQyVs2c1hNLzxXXWkF0tF5VBUcmxRX3V5bTJCAMWmPw/fhE
+#B GyfypSRXSFqecbkTFuekKZZM1EgivlOgu3A645682d9vNbr95rB+2Wx3KztA15vDBm5CY2BsB2/UO51h76x70doOa8CRYGic74C1
+#B fmE8A35IvEOcYpcxjUbLMIanbRjS6YbpwZ1HNbr1vrEet/bS5Heb85/7++UVJ/Lw97rGYHjRHbRP2yFqoxzmw2RyW5a9EnqIU0Uc
+#B 1qm9BDUYTdloZjBr3Fvh1DhY+S++Jek7E3qv1T9vG/Idjsf9Oshzk7xSowfB/hgAgWtcXjxdhVTzfIJa4sDsNxZOogqBVqJiRoeu
+#B Re0hnfl8XKqEljC9pMyoSE2GTpRQWA3LJJNXJRjMDuZ1bbLu9Zv/bT9JvF4T7jxStDGjmYM5EQ5m0d4N/5cfyVLBNZ0xg4kF9+LE
+#B aGIiXyyzrye5EnzEtLDwHlmBZ4DnmSPMqPP4WBYUdSw0JmzuKzKi/mhKtOExab0YMfnSDsy4A3kn1LPQH2wkD60PMmJn0lKjNxcR
+#B 7pcxPyb8U0ew0FnEG8EjdZHd64e3W7VScblg19EiuPw4jtaUW2hRgRNOjvkFPbizYdcTvNfhWCmIAlbkDcilDLcy7H6UUKrWC19Q
+#B rTQWznyI6FYqRb4NlUeV8hCFLtgcticzOidcn6MHj0ZNZDQAcUo0EMcMAUIZlzdHAWhxMXXNkQ9oC+KN/AIogUDuIrCsrjgBOzbT
+#B MkYIW1RF1l3H85vMoktmapkIHHBBeFIhtb29Tnp1hUUQGVADvjkaVzbSSq0xg32Yk5u/zrn/CKvaTVgA1oiDOcQUwTIQXyhbhy2R
+#B 35KYAOPOa7ADT5MjJPHVwwzx+aZO0ao+UDBnWp4OxV2rjqgmnuJj1lruqE8xK3ctWOVvgxQTLYd9m9bco4GXv+SoR11xNk+FDrQH
+#B clcfyUJPWg1gKe/mcZNY1fWrmpbRJmn7E1dHHukmBA3CWeL2bLS3cVuPTd4CiNsVHOkCzw8EXr/QFOrTohB7JtWH/7iF4BHWw62d
+#B 6d1I0RoUa6cyxbaurupN/A1HCmNQ3yAoeKVH86I7CGlT7qGBTt0AMi5lUKryDW/IAUsnAd4uRralTSDzDLAf5cwQeboqvFmnOfJ+
+#B FTkmxSB59lBZn4HuWcPgKLr9kTcGmwhsoIYPpoJRE5hWvKVPuheXxuX33b6S0UizpICepmOzdyAnF0ai34HzeS1d9bueMnvDJNjk
+#B 3R2M7uW9m68eklIDnly9/dnGElt0Wwim1fXSRjyxMUQMawdCNFPa1jmdEX7zE5xm8Q/MLCmWX8ubEaatBqI1QEb4SzCnL9/+LIh2
+#B BcEdF3xuMqxrAk4TS5xwCp8B9l9egxpvmUEqtqS3qDaqtqwYxG2TP8AHqW0ux8Y/F907SF9LCEf8K4jfJ9yGVwUeM3V3KrJRW88Z
+#B mOBG27VwINz3MjM/0sfyhQKwH9yX9+QtljCNEP35opRD8SPdA3ln5smyybwRxln2JMTxx4DKv4mQN2bMhed3BYaIWvZQs1hv34pi
+#B oH6x9YSS418icx1d1MT7XVV978G4rAL08Jot9o1zTxTyTh7znnAPVRJdWvHlRPH8PHjJZ6DLEdxXVRUZBKjSNwYYT8y4h5UjvEzp
+#B TQ3mfwMe7aFWzvI67VJDDMfxzcLtEiADYjxlLLFEEx/84lt1Mpc1NFr9p+1Gq0yoR1KvP6g8CmcnX36ZjaY8acSGQC0EUvKYlKer
+#B kqLV0iH4rOcl3+KWpEU3Bv1W/TyVAqrsPMr43hi0zneHP7802o0MdFahZckJfYAdL6vIQslgUgJmhKBM8AUebivRozIStLGQUuQI
+#B ncPx6zzw+EjeiGY7YC3OI+yvMILhZXR+HoAO0Vl5C9KsCCYb4KPmc1h9iPOpY+Fhhs4q6YXVm99dGgNY2KCVStWrLbOPmDxGIvPN
+#B 7k7xq4TMPMnYgOzUcPJ1/BamIne9tZcQnSw63wmv6xZJUxio325DLy/iLX2/zcgQOwILoF5WzN22bCoicSK+bdYtPG77cWiQSex4
+#B p9zm3hQ9EzhoOAyHRy9mluGAAyuwV+AbDy0yt5Fn7Sw+hCiA+0Xm7jahxi3Di12zKsmj+IZkBDZlS9KlIeAzRXMNVEKUwOyJPyUP
+#B yeEhSJKv+3DG1OT335EShtOhwK+L5dLXuozONMSjvKTxP5ety9bwtHNpnFXk6iqkFJQK83sj2Ag3um2Vy/pNgWDuOwK3k5nfp/Ar
+#B O5hMHKXvCkSyukNkp1wATiVEsi9RYNuc75OSy0w4NJd1N9ie/JB/V22ppIwKskkb9SYUWSVpkfdCBbZYfMP8ZoNaFlY7vbptnkNY
+#B AUbM06Tkp2XKd9wENe+Vu3iHCveu+q3eV5W7GFjAKy06zm04RObF/ko9d5EbDEqztchk7DZcLy+0AAXp4vevaN0+2XxrOUkexHL2
+#B crWG+uiddC21IbeS+FuWxm69cEXq3ifFsKugb9lrJcWPlOUZ8FvtoiynoEuQvFBjT4hOmJxne5UrNa50wgX55TVb4ttu4Gk8MuG+
+#B z8HPs5mQr4XhzYo5hDb2I7V6iS3tCUq//vmvv8Hvv/75b3+w/2D/RhJcSmmqfJSKIVWaQg8i4TI5XKnrsXP7QGFINodR6LLiKEMx
+#B Ppioz4RacrE5lfht1y12q9PvUKXfdMUgNWGqjh8iK7CPcrXqO6HAzMR74vUF5Za8VSQvomT/nmZKWU8Cgm9cj2EHKQbRxKf225/n
+#B lCydWWk3mnL8o7zhDOgTJYVH2XdZ9ZF8H059HNKtgzF0Uk4Wo0I/KfqYVcl5QX6dHc/pVCVWLYdRc3nqiOg+j5v7Nt9qbELaM9cT
+#B 8Ey7vv2UowyhOqU7mu2LTvv7bj8z1c4Z6WwmOplHDs3XOiFdLsxIF67lgyaR18njFZFA0S3z3UpGcxN7TyCOsfHv0HbHEYcz51BV
+#B IOZeA/zhBI44EPvIG3jlqAAyxwTcgi+Zx7WFeoNTnTgYj5kAcWR8AaiuQK6WPpP5qEfbSGjZZpLcjWKoiNOlcXlxuV2eSs2bN7+8
+#B vnlj37zJr1NspK9Hhc+p1ZeOyNuiM1v0RLExcUNz4g5CYt1H63sMcgNl8iJjWvot47IzMIZoZx9ftDGDV96UFY6J+0LOs8vlAmw5
+#B 3jccr+vggd9LVuVfqNDCyyQVktrVzeP+v70vAXDjKg92QrgCIQQCoSnHWHFiKdZqpT18xRtH3tXaiveqpLVxErPMSrOriaSRPDPa
+#B tTbrkISbnwKFcAcczrRQmgRyFEgbytql0EA4SxJKC+G+SiFAk1L4//d9772ZNzNvJK3thP6tBfFKM+/83ve+933f+w68xtACt5ZO
+#B 8VXeSgBQUD0fAHEml5vMzWQn8tOjo9nhbGaiMOMek4GLUP7xixSSm2SnqBdLx/WKWScHlaIvGXrwfHLXRIpDQeUSzMxLLwkuitzf
+#B NiVFHkk7aQuSicmZ8XRheBfI9e3K5acymeFdM4XseGZyuhCEQRgIhTFu2NAN5AqMlxSprBx43eh25Iu1KrC3g8rwGKBSJ9ixfX1Z
+#B JjezYzq/r73u8nisItz5tbOOkE/VuwwdaN+xnKr0BO1899re0qarRQ9TLcOno20I/0gFrkABifAlh3H7o5sdSIRGtz2S8JqopLbo
+#B NREpfewHDDC5bY4whgesM+9h1KFqpVlsVgpItPEurVpf1MyiahEm34wRSb1RVYtadP2D17x9fVxZf8X69e7DnDavHYxGLo8nLlq7
+#B ff+GCJE2IkokliATrEUFW3f+6e1VpgE/CBISMQC8prYqEcerCuRRgyAamQTeVxKMLWrIUgZvadoivENsYZOHqZr59EExuFur6ogV
+#B bEJXXDEbZb5dy/i3ZS9r4m/dpn+P3GrHSGGJ/R1vXiPCu6UZ8rUh9MPtHsPfQX6HcSAdWTDr9q6FnxEUYeF0037C8Om4JQf87lHi
+#B JwSR4CMfXWc7Tv5pY8/pK7JKu07+QWxXCdsFnnAUYF4Ih85aug06lw7ZH50ruljRbQ0Hc60uumH7U/YOkAlhxC9Itil97bDp2OxV
+#B yVPChBLmkyyBLjIPbUYtYYjZInKNFI4j3DpINGw9cfhNaBrhgZTiyl21qkZOCE7PFEtVbfSojSjz+qzO/KDnNXL0tshxV4YsXcrK
+#B TdQB1SYkMRRnUbbexfyFKduBOkFcp3Bmw2XOREVfyDQk0MXmPdo+HIMcwI76D8v4dICC1m8XdWKVKfzaWRuFsoCyMyYNeno4Xkoq
+#B 8jOq95Ap6UcO62B+S0algL/vUlVr6Q26QCpZoZWbQs5YUpSJivzQlA7WvylfRHblhZ0OlJizdUP2QLtdm9DnENhk0XEFJXDpxP7A
+#B DNHdFMrJa4dxV13xaO113GIphC1yIwze3bAkHUhaqd2ts1hQb9hqdVyP4iAI6kYKak0lhAufKxBRs8avhktRZ4RhthoUzan+PrRo
+#B V8p8/jk2pb7TVeCJVMnPhhqi6RfB1Vnjzz9Szb8fUu1uAPjnWGwf2wspYYQnTCI45NVGC05Q/kipifQwcO+uSMkEc8EuA66zqSdM
+#B oHLmhYVcemYsPbFzOr0zMwOh48biSqCYt8DMaC6TmRmdzI0fSydxMJXsceImdld5Kp0rZNNjM0xuYYYkq2hgPP1Ct3L/amoyPUd2
+#B Ymq6MDM8OT41likQIGfHMhPDmRny787Crpnx7NhYlrS8yePHscrGpybz+eyOsX0de9no6SVI6rzUMhjkzHQu/H2P0eWNXjaAQ3gX
+#B Tm+eBpi+4gT6boRepUkiCl3l2TINU5uz2GW754XFo8GExoCBUlX06G4fyoWWWVXkNlbF53Sf9Eau4L/FCBaWN0oCbUeQfwEmIMbS
+#B eLgstMdWJ7wmQGO31nIfLKimpbb0KoSx5EYR5C3WltjGWhDVhrUdjP5hLbaJ/sFe8rgGA3P+t7o1DPecGFQHV020jWADFwcc6Dss
+#B FJokCAiDv+M7v+jbAcgDkjYFBPQiz+IOHdgLAdQofADLQ3Yd6BR0Im4w698oqMBsfAga3xgIJUHrX18HabOi+nrAR2AfQm85Uc/G
+#B Qh9hVBkiC3F9mw59dLQnoT3lHWnY09nKTUdupRID6c0j+tYIE8vVdziXMJ9qX0cjOiln+/rB+K00jpsF0Y9LKlyQY0EneI8SoU9m
+#B aLAfOcAKGMpAbBr8VxqsaTA/hGg7SrRQyPMV8FskehdZbZlqUQmNd0NVOiPC3SmPSZTXHC/iBEKeMHdUWcBUnX7LKOzJ4YyuMITQ
+#B d9GdhEciqJSeysauMJyoR8F4eFuVdWw0snYlQXfoSwgSwsIjRqk1oRMtEaIkBqicGwyN1PYBrKK1MJ456YjHD/fBjJdIlHUD5+rO
+#B TkkbatnGxYqms0tqIpEQ7kmdijoPmI6sEPueKOybyswMj6Xz+ZkCOVEhwIbvJTye2ZPOZdEOnjAS+fzeydxIsAMWNSXqkCBKKqOR
+#B eRzqDKTWRNEpFDS8KR90iJSoVTvAxy3jQGgcHilqCeBCiR/ZlkCu6Xh6+hODPXNV1Sr3VHVbE0AmtNVpTlgUZiVts81U3T7kEdn0
+#B Jd2g4RlxG3qZWfIuT3DYbH+6OsVWGSrNrRc4F1JJJ0aml1fQq21i+tC3zi6d0qvKkVuWDEFLIZTg+02IGsnedoyAKxdZkSVzIrcz
+#B IYDnXXCZ/z+ZzuQLM9mdE5O5zMyOdKGQye2bmZwqZMezl9EgIHFl2iQMKcEkLRphGWO2rmNfIIctWW6/QX6XUmNXY2wztpl8plDI
+#B TuzM+wdwevAbC6jbZr3oW2e9Vm6wbMI0EnoJfGJEVkyyaOxtV2GL2ziHHDO0xtMTIG9NklbH0vuEq+ljWMYQKC6qbYCILx0Y8uMn
+#B InkvAR592RF2XQGCRsvJ7siOZQv7ZIjinVTJKLWZFX3rt/X07WahkGRu7O0fDDFEry4iMY5lh/cxGK1mF7lEklN0SqXibSLJJWmQ
+#B tdRcTEakhUDAJ6QdxKHjb4Yu12rb8Z12TrPCuSHku6L5g7jpnwf2eALrNuSLSNNA/UL44ujCpkQqFgnWoLIJSnzBl1N1SwevNYbg
+#B kd1qq6TZkHlcmYkrM0rPxVLFKKg7HV4Hb2HtOuMGQlWbyL2QegJHIa8pKIdDWAmJXpAyJdTjQq5yFt0wPHITimGu4NhF9aBIRCWt
+#B VTUikXccKWpVDfmkGi4hrW4wHjEGxaBu6ku52hBPQEl5zjGG3G8FnGL4J+AD4YO+VPW71r/O3d0DoCrW177XWqWtcVe3ngaeqifO
+#B iYB/RIX1scymjTtSh0l38udxRignGBh/lzTjEDpDqQCNKgEUJJZb3vsBrB4oQ1X7+K6dbx7QxwkNslqI9LGB2gqv1wctXa4vhrth
+#B wF0zEbxUc16xHP8L/gVQOGESnK7X/K7o1AbA1uaJ3EKzAPkDMEP2mSh7GCmTSTWUmlohJ5Slw/Uc0xCTMz6zc5KwyumpKYhIODw9
+#B li5M5mJxeTu2WlnQa23qZyZG0qG1aXIbEAUroFAi4w5tiQVqDGtpXoUg3NDSHKGTRw6bKjkGQlvbmR4bI+JAWGNl1dRtNazyeHoq
+#B dBg1pl4KrUs4pvROwi6FNaD1gPmKChOpqXo1rJ3MeDo7Fr4mJojtxSO3hlXfkZvcm8+ELktt5a4lcs6EzQE82in+SnAQIkAX1Nlq
+#B 3WpKcJDmYXI6aq7cpGI/Af47m5saS0/Qqx+HxSRAmYYaaGHlxpqGiDHqyk32kVvBziIe1lmtTiiissDQpLxyV5HQAK0q634kXUjP
+#B 5CbT46RXsfdxp4lV9w60pIZKj4Yl65JH5JzJT07nhj1z3g1VV92hMVeU9TMxOiy2TX6uumW4kDWwFs5n5Q5z5S7DXrmLPpKBM5uf
+#B AnlS6DfjtLGanom44PQL323VUk2zCYxVZFYleN9SQwfBVQD5NBGNxKFMsUZXM5CS1qhX1Zoq6ygLIXYn0mMzeUI3QZwW+hph9Vbd
+#B IbgZhc2MYAzEm3V7ybPCq+mg2ZpvOiMDePIHVXmnhBKMcYFQ3J9iM6tCKpOeAJCM1azqcqoglcoBm3yVV907QR297EwdLZxCkTld
+#B 8CxpAasuaIpTazUdO1mKpSg7Np0pTE4Wdon9OdmMV90XJK2F6S3qPfyLMqfLOt5LhH2xz716z+jqSV65bluNuk035xHCcBqkhmLU
+#B K2Tb0rMp2G8uMyYqFYD60cNkSdp9XKmbeIfD+lrfhDeY0de0dIOb3UnC9sBq5estsI9wuCvvXS7IrjwTJmixefY5gaVlN3eRPCz9
+#B 0cOkc0NZdxU0TVNrVtVoBapGnXZ2Eeo+MzlKsIhwH4rvJTlupguZWOxQIty7XGy7zDxdatRzReASfe5uaDCcRLcxW60p68oR76t+
+#B +m5dWZklR3KzIr7epqSct2TZ5kC2WCfc+jgOaeQ9fy4ZeKtZIRslWmGpEFn2w5hzDwyKAhoK2tWr2NQ0wNqr22UQpkHfAHEfvM9b
+#B K3dV8ByXvFu5ifCCKn3nVZTZGD4LrRiD1ebUpaoqbXB+5a6Vm2C5dDM8CgY5leaPb6pLqnw+lSO3WtIXJeqOZobOtEIEEtlU1SqY
+#B atrhk7HNCYJv0RBhRG5m7JqyHTkMlmzzgm39+pW74FFTfHQUS1nrpS3cCu90Twt3wKO659FN8KgobWHlvfBO9RT/q2Cjn2TDkuCu
+#B uqS31Lza0oe1BcInS2DhJR1ov1vT5HIYfCJsJ9EEKkkkkTr7lYJfekWnv/rgFyAd/dmP19OE5WLJcwb86VngXcl5R5rVeEaYQbyk
+#B r9o8bctG+N0iAjL9uYneUlf0Jfp7c6DleqXJ3m2BsnWDjTdJfynuDFLsiTOLVJ+/NfLWnVWqn1UQZpYa4M06M0jhFFq6WePASQaa
+#B tfkY+3FYZMOYFQYOfKBVq6zyYFKWpAZzrgJqO09o2ppKXFnAbDXu2oYG2UNPCG5nHoxNDy4zflPa6IuWr7jCiq2rRLcPkS/L65fX
+#B xdBodl1q3YKgrD3kP3vMsH3L0xPtUc1xPXpAQFlOhrw4a6D9Ku71A4ETzmEhWKMAyQX8inxE2f3qfmusL2kG+2bzb4rzTIFnMRb9
+#B nxApAlpDOeSnXkbCalR1O4ruN05ZIGiLDUbO6C8YlNdwq7dX6XE+yu7J8enCWDonPAuAzAlI0Wl/H5D6FHnVPB09K8QSN0CJSJsC
+#B 72pboBt/jK49Kvx6eWprAT4blJ4dEJdEjE8pWsv6LsgsvER3WklUVa8bVyTiKa4WR3W96qnhWXv32OY/Ca8uOdw0uwLKxKOHbd3k
+#B xyatgep4fxgt0NmFduw9h+E0FRu0wDAGzl/Z2awtmFokkHyQsLN70H8ugqIGbIADHrMGLoEBfwvmURWlV7CIwtG6DMScAgp+z0va
+#B JAxIeEPjBAivKki5JC9Ubv8Fue687R3AOWNx55fVtCKed/B69QGOHMN0/5BL4EUju1SEmQeSlgnTkD9G9zvSvIZ+EcKLZqvSxMKG
+#B GnxFWiCzOxAaaTztD0ztSAhUN896FdsHw3tFtLXjFn1KvVojmFFUKxcpoi4f1fhNo6gyVxuVmc6ZKI6FQIiuCmJRhM3Fh1yeedJ3
+#B Le/Kh6QPaeeWPofx2tJz8DcQepHDJnRVfYnlxEVtEHGUWnAJT+ltkVDWP+Kg/a50QPskCe08Mm/YgPkVnWNL6I6Nn5x4Wyw89+s9
+#B FJWjnCQKzQkwXBDn2Z3ahEjpYM3Ib5IluXEtvPBB0AMltkgpb8JEp01wiyP8NJm0oXEgKXaTiM4Gxio5cmuDP6aj0ttA28ADCZCE
+#B y/sCXMlMSpg90SV04AZVDUMNDhNn4Auakh/Ps4slvD9DFS4fHngwUrtjApsFmAxmsaQJHeNETm8RWMQVs0mWB7Y7uEpHIb8kvJtV
+#B y3FFNcnfOGFFG1QzQs5ibyrMOP6pKmWViApLpOgswIPsVhBCoH/CLS8QolJpms24IuTFhJyx/uyPlh5XaBJJ7LlGmnNVfis3wW9H
+#B sxRXUOETVxqADhXSVgU8Gq24Qm8GABKQnYJMl8y8QI69ChkUEKl5nYKKGVoKG5igGVjcNpmvlLNqvgUWz7/cdOHILRNjmRw598Yn
+#B R4B5i+7QD862yO90VTuokr876/V50nLaothpK2STLBFYejHFzespofPCM52cNlAW8Mp9FXN4bVhMSBnqy2TFEnoGOlAN5g0uaycP
+#B dfwNOcjgb4wgt9amsQKtp/vbQxwLtEUWDNQFoa2loVbUa2PpRU0C+VlTJ1R93gdoX35Xt0+EED7VRYqNEXTo86omHs+0deEJ7dc9
+#B kUM28HzTqDYrk6SsJzaaOJWVt1yWGVN2pUezl6UVMGczK0iSasqOPrhDJdAv6YQxKMNXExRBPmaD7kdIxcq8LIVhspdwdFp6NfgC
+#B qSAV/knLckIvxASlAQWxT31JjQTjf4q0axcbWEmt6Mrsyl02gS7cgh+51WZ26cBGtGOjnAYUA+OmC+M3gBVjIDlya6tuWk1DPj3I
+#B MivWg5tZeU1Z0teyEKuSm4Gw2aMhtE9cEOYPUygTKcQJQCQAhPBKBNGWODQgx4RuMorVqld8BgLUbl6oDQcUUHACEtK7skEpcxsk
+#B LlVFrkC5NkGEIgy0GwZjEd88zDZsVIMceyXN/xhwCd60PG+4/XrNUyvmj74Dx6SvUQjOpXvowR0tjsMuYp2gtaGpf8hoDea2gPP3
+#B T5EPnr2k8OcMXqA9i9lxlxNVMF8g43HlSQi7TbsjLfojTfgMN9BkB9tynGjdrUT3PuEhjhwGIFNUOXoYYbVVWYf1Qle5g/joUhbl
+#B EFjVOCJ5aQPK1EYpeiAWFvMCk4HiaIY4/YkeQKcVkWaB6o+ICZ4HgMXeJ/w7Ydk8v+E7oeP2HOhoAjDD3js6x1JFaEVfPc7AxxcY
+#B OVAzik1vAP8V2I84JG4YKKeS8PHImBCuhTBDwN+QoxWthcANmiwunWBYQDfvaTKeyacvVS5Q9u5KF/LpqSkliixgL2G2hPgI5BFK
+#B Wm+ZGM5w9kkB4yTd9GpakN+UKyH8an3dkOqW4RMRnJnYV8J6a8JPXXxHeW3UD9v0X44Qqq2yd8E+WuoS6mPVJV6afKU3qPDFabNV
+#B r1KMwi9OWfjRcksRBtH2QjzM2npRpXoTn4ZTAkcaaoSW7rAlqVWkR6VTs/waIqtuoAMZiz8xBKxf3eBJ4V2S1oJjUHgKVBm4O6wm
+#B CilEHAKFqPPEWX0vy+HtV0YQLIxTwoq5gZHAlhDPPbbQGCKihmcfFWyCZx8Fnk3zKLAGxzWbcPNCq3k+a7Czq+Fb92QtaaSTqq9Z
+#B HmjhKqVuEJlAYi8sRimAMkKQggV1iatKgpTCMVjUFjTbrYvD2wlRbs2oVaM6eSLF1BKWViRP43SS+MQu66bEeJWeQmwIjthXCgxC
+#B FqmfRhzALh685l0OrAh01l3ljOGQgmZvwNvzMAd8Q7bIKtV0afhi5CJ86E1QB3cFRTSXhlC5l4it5H8eURiMkShqhvDR2AbLSuds
+#B nbhCDhraUcjA6N5EbIfzCPtwlcfQt39brOWKUPyOit9VD8nroOlnuNCQTtC4MBM74YnwAMfkbsNudDDekAiQ/Lkw6XGYgQHY9a0B
+#B HxlHD0NHBPeM5CBC86pwhZN49uw4ckvuyC3j5PTJZ4fTu8eyu5URcsSs3HD03YWVG3IrNwyv3OAhYKhBIJu3CZ6m+IPeaB7w0huh
+#B mJ8zcl95RiKoInzQL9WrHpqnNc26SCsXPD9BK1fVjVBmtqJ6NLI8rJqI203fLxHxyVkjLrxd7cT1slmX6mR2u0lbIqS8a4FKFVcz
+#B 4oMCvhWl2ZvUI4dNuIp1kG61Vw6zOtxqSO4bLPB/xGB0UlMBIg1Q143AzWR776HNMMhug4MHE5sjP7vqEOEcce22abIKmbHM8OS4
+#B J1FWgYCyCMnsg6my4HNJvtloQPbHaGQkM5XLUFM2SYgiu5bQjBKE9G/DT6ZNUV3u27MUVzpXc4M3s/DiNGorJi6HwDHHKm0UqWM6
+#B ChtM4uK9zjarXlGMvgjVQXfIbv2/FkPUIjiq5oiIQv7fLa4EqXsXmMIW89HClXIddL4rd5gy+nBC89V1BV6a4gySE2lmo1w3tElg
+#B S9c6N7VhaiCnACiB+JRW7hK3J1fyCG87Hbdz4HHp1ZjhI/F0q9JSuk+vig+j7sC9ylXXprNXYbaWKzf5bnjx+EZPGddmVNCXVpt2
+#B kylcvcLSHFRB00/hMgotQMXfCv/tPbdIh8BazgU4tSi7oidv3TmFHJ7IUdgxxRm3CAe6DDA+D3TkC+DeR3hXwX3OJiWM1lkCVkiv
+#B gLbE2QbehWBxTth9zQWKqYKMeeTWJUWza5q3U+87t2NhbqznJb1K7x2jnrxvuezETkIB0cVhYjI3nh4Dg3ww7qz6Vc5hfXF+ufuO
+#B MLhTgXSU8zbpv9FAQIhaQxc0wYctteHD99WMhN6N+0dg67apQZSZ1be8J7sjl4ZUepGC00hwflXdNxkDQe97SLrj8XWEU/F4FtaH
+#B b+Q/mhFhNWSa1OO6QxfPH0VijUqBgxDst8b0eJB0Uj3IUhqGJr6MBVppNZdKnojEospze4IUaWrbE3adCFWhqWhpG20CH6o1TC8r
+#B Zl0MHWIcJnYhHVeiWNfMopY1wD87lUzGCD0mf3z5GkfH0jtn8rsm985MZ8OP+TzGX1q5C4a6jo6YbJOOBz5ip2Yo1KpZVJSTI9/S
+#B a03x1oBw+nBxLohAJwIaxz5dcTxdsTf0dgBONW4f7tLlQLklFZSizLhaXg5zsZp4aEFxGTRMjbATdlQaC4FBS5K0U1oUPuGQDK3C
+#B BhmTZgHNpbP5DD0UZa/HJgnTHN506MJJa3SKDAkf4QzHMWMsZFzsWSJLLzE8rdL4oXGPZh2IG3sNLrghCjZ/g2DiTvEm2BqsKfnl
+#B bytMNe+3VvAqiCEdNPBGzNvR3VVHD6tmhYvm+ISwDkRglzBItBHX6g2VnHDxLRrCEaZDtQOmcCizNK3w3ESwu0ldkU/Tqw5niZxX
+#B +0MC78rhlOi5WNmttTA7SmJ3Zt8wnEvjmZFsemYi88JCsOOVO4yi5ul43u03vDHCxO/JTk7ngw0GbAsdqHQ7F6b9aDeXqfR0PiPp
+#B G9ZE6LreMjymkTyyXMfZjaX3yTGY1OlJdSDpsNJrIem4jOzUtFJLhSKh5BVRBEuEUK0260vTT1FcUhhut1zbQ3logQ5LjG2uvAXR
+#B RGizRK1gV9soLBy2OA5b8chhucmnDO5uDbaMkhMnuCBh9KJi1o16TSN038ssus/bmp6sIpRWGq4Ih6v1YsVRGwOdhrQ2Ob+1Hnwi
+#B u50hgMnVEiGLRpU5ebdXGOMsuw2pJXTTosZ8NbgBDz/DvfCjRm+EZ+LXyHZN9bHdWEJkr8WZ+AiOgtHnam1hDg0WdzdNr15W7LPL
+#B q3ipQpR1Uoa7fpxNoCdx+vOkp6OHa2Byh1fACguISu368ArJBOMynQa4jIO+Hy130avPw8tQ4y1oxGdQhlrddgDBSm2HKbMN9Hfs
+#B lvAwoCaZDa3SYQy6BbWtLDhUhA6EmiP6EKRuwPOmz3iKP64JL6TXoHSl8GrWb3RAuxONDmKO/UjAjYHZEIUZjNCU8o7xg8ME69Ag
+#B IYo4WCPkdtXCUni/ytsC+xWfoBNiAOHMwqlbMuuNMaifiiWurIMtIC97hREJsYUQ73FxqE1mGwaWLXR4bexu6645mUd8Zo+DRnH8
+#B VU2s1I3ZG5tt+0nsYJZuvBejC0s3Z0SyCfgM2JzpCnZSgWk5dWRoaUhsYILoGKY7Mzw2bbude3YBx5gyc4JDgBsqJdBYzWhjrBYC
+#B oAMeIgm2LNwjFX+Itp3BomAY4pYtaXM2Gny3h49oyuStxh6oVf5Ns/k3ZoKChk3c5ElisGSImzV47Lm2CdTwQWKc4EdQ2Y7shuK4
+#B FkvYVbilEny47QGdPRzEZHtivY4sjoBCkQmNtYDH6fZ28viJnWLI9HyOPp7ZGXLlO9UI0lhDjvITIpF49iMR1Y8etj2CBvUA4+Jd
+#B YPVRqa5aVb3iw0DaF+Ie6zYuNAbfoeu40Cdz4Q3qLYQ0Cl5LgexEPpPz5TDUEyXVVoXIA6CsM9WinUDO2UpAICRIGzmdy/oqOlH/
+#B w6oWsoWxTJyq43HO4q6I7IOMRS64kKDQYr5zycPP6mFLCzADlZfYaifTBs9qo2mM4lthGjBK8z/GXrBCOI0RlgEAQ+BiOQCizy3y
+#B 19JMvj7+hbFpGOhA5Zy6yJ85qwNBoFcPtX3ONFZjBFJRa5rp5bOjbhQsD/Asj82xpVXndMFuuCOvvHKTVnFukT21u7KTGSeERc3b
+#B dVNzdsA4xMcZTk8VpnOZEOOY3Tg94b4U2ekqkTItbW0o9izoJa0ukIruZiYJuMDjXB461jnuyY5kJjvMcQ+MFi1Qu1xysN8ilFNd
+#B 0OdVq1X3JnBnFt8t3ev9hFZgwSdNkEswSLH3boO99nuUtOoQdsnURcRyx9G9bmrlDpuGq0BsiqKD8BCR+3TCWXiMYeAaSrlYSUlp
+#B d0vzmHYGjkCRsVfWugazMA1K200My0m/6JTII3PhTinu6oioxSwOPE7Hii+pQess2b0eu2nJkZyoqQ0GjOashWfoDm2OYEs0sl5e
+#B wcvR+3218TZEk8oiE+gxoMwT1CLQ8Z36q1BVeM+sPdnMXo9t2zw6YCUovECvsPXAEJz9UEQzivWSBgOMndgo353GpNW3JuPJ7d2N
+#B pB1vsg4QjNpZOIjPrgLRk6WdT3JLreBurpVEwy/hqUfDSp97isItED4NP9Qo/ouMi7d97wP3J/3udgAYT91EkImu0vgOpkIkG4b0
+#B SCFWgXygPyJkW8ZyPupL6jpxQBzHkkqXEQSj4JKJZFVwofQuJbyQmLLCY27cGHzDWvKRVXiDeTOaPgc77chhwrYVfarHJX/zLowv
+#B gzs2m56I666qEEacyAU0OCjhSfCPoR20CWCjqbiyKXaI5mgUZs/QdAlk9qbpxVLysMd9GBPl0dCueJRgZCexWdYjN6Um7ckHYaqW
+#B TV5oVOUn8ih48jumLWHCY/A2OV2tRg/EXHqLF8v0XhnUOuQb5iiWXDMyPyWDnTxDkCe0phvk1DAuT+4np+7lqf3MbCUVqD0rra0e
+#B lNZOJqVom0aPlBLGEmu7rOASTHZDiiwtwsmi3AOBlt0Oyz2hXz13YuUaxvdw1ARkn1ICAFB1nmoVCylLj/gQHL8btPCF4vMKISvs
+#B oWeybonZlTvIkQllej0VQZWsMR8W/wvQ2cqeo18xexPSHU6/qvprg5WIbeuBVof8D+KoOYkEwpfDqvO8mJcne7YkNlxxRc+FvQdX
+#B 3rpyp7J/w7oIICM58jQrWq7FBK+vy4WC+0kpf7pkb2mC4vIysq2BTnJ0vtiM4MGxo6kQQaNKTg5eoiVX9guqwiYBMIS3a+lkd0dN
+#B J05dEMe4UaKEmHZixRsQ9ZbJGHCzJDrWsBifEu+BEE00aQx9V6Jhei43kqegVpite/TebW3O244Ctb1g3ZC3VXvUimaMBd2sGzU4
+#B 6eY1e4RMB2KwF4m80AKNi2qXgwRpto4Z5ewEOTn0qjpb1Xa0bM1SepVoKtk3kEgqFyq+L8FG7HqDNmLXbbW6ygY4CvDopSCYEkSI
+#B nJ9IzkUScxiOMGqbGMsAjhnCCc6qLRv5DFYw5S1I5uQpqADI2/jMmuwK13vKzmrVKjeR6bgONVAAcK6Dm0iMazUC+qwxV/edBNFw
+#B qynCoeyhwTUEwylvu6giE9qu6WHLWtPpspLCx7KgpDou6KqqOyQAwAcpg6VL9CitZUQnYDQNzVY4fylubydKaPAlrwdaKVLMdZ2Q
+#B 25yy0h12P6dTmGBAZMd51CAaK6FGzief/zQncW1HESnQQk2AHLWbH09PTI8SHJrOZXKH3KeQ4fRQnEf9d55zK3sIi5rOZw6543Ey
+#B bCNTG0qI4WYxjnJL2XfRpjo2Dz7TXp/ovW1IGYi5161O1FTfDsUuxLVswqUnDRuhmR4nRwZAeNU9JScHFjYI7H9erzWqGqGeGg2F
+#B Sqi4Mk4+SoZ8MLtejCMoFAJ+1O+S77kQpeFQmLUQwFW4tmb+6zUVzj/qEkkjiJk0nKbwm2Y79z+1/fx2vWk3Z0UbXt661ELIL97R
+#B 2uuZMEd/KZ5fnh/rqUjHO42LA6U/JEKdLRfpQgW6eYgGV7bthrW1t3dxcTHBuiNsSq2XJlqwtluaahbLMweamtnyC3G2XIBD0zAm
+#B ie+rNwt04so6m4nksyC8MpEuDq6uEA7LW1AQ+kKJAAQO1udaAgfgLnhnTRbgC2dYmDl2NwvJOmULyX4pnl+eH9Kliyu0+zgNiSdf
+#B yfZe+uEpy49FTGeD3UoXe2twmSW2LcKCR/IOVHyLF7zuWk1ycQ+C1hsaRJXEjhBD6WB7O+Bkh6HKFELOWEMUTqsyVOF41g1yQVnu
+#B Zw/f6WFqMU0PRxlmt0WlRuFBy/MLU1FQE0l2xSXoPMNjRNjtr1ypyVsbU7twS+MuTL4OPebkyYcCDjUiz+lB3YkIUT2qe0jKzxWH
+#B CwqzwJFhA22aURr6QxF/iN8xEoPbx2N0XjAlsrsZg3q+7tYAY6DAoRtcCfewoKuF92vIOoUaShGGhF7EedOJoi0045dcou9bCBo1
+#B mIWwwahrGmGbIDJcfQnjCAuJUmQbBDtxanvC5B4IEgH+kdJs7Lg9NSODOkaqRa2cncCBCg/N6nkefILljinCYYeYhmlxJJ0UvvQ6
+#B eTVU2GjWcA9Q35uAP3rQREiDSPHhxge6pdc8wUlstaLtLUO0vKuUtaGdd3EtBC3L9uVuvUZGQ5tiCkM66hbcGG4PmquBSpMCakez
+#B is16FEk5fAVOLjgX3IEQJMAgBJpGGA3SZ2SqIfP6LIuVzbRro/BjuKwySzwbchiGxG5CzW8dm6DBNHw2fCM6UBnBX379hvWC2rcD
+#B APnk1pFR8hgdItSUdUY9VMT1iAjyu0y5jFMh3aRNVcDBcNs+JSLNRorCmDMAthf5by4yBsQUfr8ZW9VwefzIdPFYRizuQ+BCVDIa
+#B gkm+kMYg89Frcd9FBBL+nc5bZeWGmm6vVcgTCJkJAW5QXKxXraaBp4Bbdq0yXaOR0yDeY7PVrDWPHibFSk3PYUC1FW5ESNkAjtwi
+#B RIzEIYCwjdZ5RExvAeeFnYvlWGhjPJFgPWqBTmlKJcznQKYjCs518vAmcLCqysEh1uPj0cu23lKLAKR6tWkSQM82IWlKizvZ7HJb
+#B BcdYCAetIWjIAANjs7Wjh7VKBUNdC7c0Rw6Txn1P6tJB5vSiinp9HSwYCCdCTufKWnpOm9SyPU6HHujbgK1XtUKQAWDc0vGENUvN
+#B I4choDuKiWx0a5U8AbrbxnbECrWl2TBZrAlO2lcSIoYBaktaIlDDPyD06fPHNHRd4gyazVBnbAeAFe5RLbx4bUB0Z5at0UsiqRE2
+#B orUhHiYVveYNcqtbSMvbW2NHdmgGC7xLvV5VGiuV3gonFK6jom6u5OBprdxhgE9wBbMakaE7VrUtqGWL0QdEVApjbeeO3Frx3C5q
+#B VkN0YwJJoxISC1NY4ACDEikQ1KmuxzHCFkYuixy4GtVTkY1YqfG12a6MaGiZX9HjFMnIv4S/QDcYWJ+4MgtrrdGYtXRrBHvcAYHh
+#B LGQMaUdlAgaF7rmatrRdWXklITNkdyhljszKXoJK9UWLpiYioADqK208XYKYojTEDlcvqnxyfGZlrYEON1eW6AUzn16B37i40yRr
+#B Tp2zSfmWWpPLp6ECSU0zy05kRm7xpfq9sXHnjdOinAZP4IZRWARm8FCpV3mwX9x0eWiIkycBg5QJCv4qigze6/Hd6cJ4ekLpUy5Q
+#B +rfy+MI0UPdlEF+YM8ugObbUGA1DvHJDkYwTgOAEKd6rV/QGGGk5NcAHfq03eJza0IloKjHa9uSvDRpuI9OOdT1eBGGharGxfN3E
+#B nBNx1mvYgmBMQlK4aTXHIQxRSKOLZH7QpNQfxtWlku3Odd8Yn7AJawSpYRFFUf9VosG/gXiu3AXZ7Cs0tLpC2Lx5IBWAjmwh0lNZ
+#B Ho8dHZKqlMjBJgBrKYgUDYSkpfpDQtNo0AuBcN/SHB770lPpfcplmd1pggU7jtwytvPILe3yefhA1jEFCjkA9Qb1HpEm7SH0t0T1
+#B H5Stx4CZFWpPQzuj7+iZxo1qLL0UiJ/IrG2AQyZLQZukuwbtidkTDa5oYUuYKkuSSliWIrVDM5gXmCyHDWcn2XT8wiM12ifnPBMr
+#B CLGoUeNHz1ODB4WQJJehqDuszutmFO9OOGzx9G26vyhOC5CHRKPbMGsZy4vlWQNTIay8sVXZZduN6dzYMPmhFUGzt12h3v7+OQbV
+#B l7CQTRM8xUkDrpphHs52TNFL9uR8U53XmNaBjNBCzcNCinCfai9Ox+pdR6fFqml4+2fYPjEBBks6It0lQKvoDjeKt4KBWQQqE8Hn
+#B QFOz4JqqXAeBKDI1mS9EguWKtI0C4bLrTVDwbEr6rEdYc2rJLZNKSguV6pNNu4ElIHBesICl2Tk6rinCzWsmESAjDAA9hVaDqoUa
+#B jSrgIplV75VEjrhIKZZBB2wPTRdGezZLACVt9mAPrEIPWYQeSlQ5EZTcl5aAIl+an5yYnL2SwEJiu2O1rCkaTkAsBpbxEu4BiK7s
+#B GAaezzkuwAqWHJ+ElJFTAth6whLB5SUIGPyyzsdVAaeYUHaDSENYfcw/h4wUloLcHcj3gfBkuORPiZJeMe2c0tfTrxQJO1HV4gq4
+#B 3BHmgexlgvsQTj4WenzDB2CEs41YeHc9oxsWWWLEPQLbAFDAsd222Ju0aaot9oIB0q+ux71laWYYkBlMkQaEjaxIEUnWa/fj44MI
+#B XCi4/fANX4dtOafPS+cPllm4Fwp1IvhAT6nNSWcutQa00EQDpmRiY8yHlYjUdaxOY0UkyLCo/mHR1G0tioOxuQAcI1/B8ILOY5ju
+#B FitBtsvM5phMvQF6TwJltrGtRt2wCB0qaUG0x96Z5RnWIoS+L5lMJPq2bInRBnTDGSa1PsOnmmnWTfo00KqpLqLJCM5stjk3B0dW
+#B jhAYzfSP3p04EiCCBFLXyeDQ5KHcePhZYb3IYOQKTODOXOyIFCERT4kQbEsSb0Isz9pNdlWKI22HNtkYKNIeb/ec5cQtFVLMMUq7
+#B UGLyFix1XrtSPnM2/sHE4LBwLGBuQp9DlSJZbiFPDtiGgNkHI2jc7POQ3+gbMS+46EIn/vEJeudubvywpZ6Ut51DkIdIrVb9rAJs
+#B ge2Jkm6x0zVgJxLK+QCH3YHRkSaOI+ISYXNl3slMskCuA69j8HdPf2KwZ66qWuWeKqEoTOAIeSdL3EZ4dI16JDs8LR1DaBfii830
+#B BWm6BCmeDA+IIJcVSM5+NoKcgnbTSgDeAkMjJFNiSUqNlbvg3iUhHGWFMhCOACdngoZyNzJGPX5bW3yHcWx9nrN481IDOuNMPozQ
+#B RCt1Hgg6hpGyBK6WnmJBqcyZJh8ZaUN6e0OedyJ2rB2cBY5CWgIDzUD0ELpyYQ1hY3L/TR9y1dq7nQa9UOAzS1aoEngTLMunTsY7
+#B kByISepJTjqkGkNce94s+swW8JmnlhP0my8Dja0iYFtL5RmZmVkZE2njjm2Y4tqbYY47Jyo/ZP8Bjb/vMoQasQv4TNVhKL1CXHAl
+#B WgbfzXV0SLGEwu6igDh6BOSuekOYsDRl+F0gTvRWSJKIOjT9sqMW6EShKtTMid8fe4Z0IN6NDAzwCBGNnUdBcVgqM8vkZG56wK7a
+#B QBQxmG+WAEGpeTbMjadl3QaG+cJdtWQSvvuwLukdqgiF6+UuyFzVIQJyaxzMpGEUqUibwftwk9+Lw5zI1GVCl9M4XqlPo0zsyMO2
+#B mVjkqrBE3ZzvXewllC7RKDe2qygvDIFES6teQP8MrSN9XlDVa7o9lLqA7CfCkxK+Yih5ATW2GwI5MGj94g4hhxwljGCnRmQMPiz5
+#B qFXTZCwgZaucJuTF8a4QLGpJPS8/lgpWQKMFrMDQIYqxh5NhpDUSVB+i3Q9uFhdz6DUWxR/h7lM5cgvX+u/kphhopCDJgMY/oawS
+#B n6/rtU7n4bISITwlLkO1OS/FIuYP7nCKCmynGUwPG4ZZTpvNmnddw1GMIBjY29gzC6nehjqv9ZK6RMJt9a6DgbXpow6pvzzyAO01
+#B lqg3nENOO4j+2MxfI4Sd5asPLXrc39cxgLqrSROOhd5h849zEmGTjLpcrPRvJNiEjxxPTwgqCY/9vp94XQouJT4r1UAv0FyHE7j7
+#B UE9Ip1oaPyTJNI8ePu4j0jsY8QhDCndcRxjHr6ZZJUve/hwzlWI3SsQguWVElnUSOxa1Xje6Op+iTlJApiybtjSzJz0PgigNm1vV
+#B WVZOporq7U8k5ZYMRVEBcHzSfKg01Y0o5VXouxke22jxhayLkrWmgbV9qWflWuETFg2XQBBGoZnjVEPTIcRx9xLsoTYzABLj2ELR
+#B KSSKqrEXNU12Wbekdpb+GgQHwHOQ6TNymlWvLoBJgr9cfjiXyUzM7Mhld+4qTGTyeZxQt+VmwMshPRYkvydsOHElNXjMioLghdhO
+#B niCUZVMmVHArRS0M5w1h1+LOhRmLjY2B1OANaHfdCOQKNanFOKWKaPexNpSyiflAJSj+3wWbaSjr4wBzIDdnGCzcdKYhUsoJmXwQ
+#B rn+Qjb268MyEh0jGjgfVC54UsyK+t8NvtNemackxvj1D8PYozfLIPpprePyByVcH/igGC08mNse4L7lnPdwUB96UVEIaD5aPlxn+
+#B bBUhy6KFb06u11gqbg5+N0EEz/buOn1JT9ZuMkO1vzp3c0MFWK3twkrSWE1oabjWYxniYbRwmVw//WjPdnDVj27fenkivh++xrbH
+#B hMyXrnlpoJUFUJUl5s16s7EHXPqty1P7Zc7Z9ZF6c7aq8RjybZtE/1rm1bwQWDRJeGYyY08kHb3qDQ97wQVKpOYER4Q4tetIJ04x
+#B iLoB7DacFuhR2ef1qFxAFNvYl+rfBL79tUAyPaFxaoXcdjS8f1Kpm55TiY3JLf0DsUPugH3dkw7nfR2KUaQijXrTEHMoVPVZU7Rj
+#B q876hwZNdDO2vkRfcmBjHxkb9hEYV/c9U7iFTYOPC9vrbrkGBvsHt/QxqAUGVvQE3oKzreYZiW547Mh1o1j2j4XW6g5/egmkBmEJ
+#B od3AYNp0hoNpM1g+GGiiuwXDYbhjDwwGsh0WxTUizJKlNy3/EOZN1Rb315xaNjWjrOm2b5vRBgODSwUHtyWRJJAaJP9uUPr7Ekky
+#B ULdV/5YL9EeTHB7D6PlA3RY7DTa6oPTQEZJRD+Kot+Bwafey7NWkEw+hayOFpcfSuXHCc6f3pVdeGVd2pQvZ3BiY27U7INzAyzl1
+#B sZNS+QAkeFCX9JaaJ2SWHSseVV54IJfOaUEw3kpYtmQ3tie9ZJDE9sQbCMkIsYI3gbRc91iTD7zYTT4TPoFa2AQcBMxD0GgIq2SE
+#B xurAJe6kObSM8JwDTmeOe3gRMKlG0K5/o09H4Stv8HSftEZoUY6d0OZGeYvyCyjEOJb+0zJAAUKDiQfhGea5BB83rCAhYBAjC23w
+#B Kzx2eaVp+j3WfCmAQ6AnOtTD3pNBTIQSLSXft17IePunIcXb3NAYgsVJXOER19m3IvXn9EZdj3vDrfuuZir82sUJgVepo/WrCzz3
+#B F+0HJsnCpLIZxyl8nIe0ITQhb2PA6F9xTPKL8/eobhkeUPix9105FIUKod6Otypor0hbbkfq2tokCvFHJdH/MwUa/N8fdNQJ6irU
+#B ybywkEvPEAF0Z2FXnCBk93XGM/l8emeGz6X7ivnd2amZ6aw/0y582kY2pRcEpkYTSIeSHbKpzsftgrcw9IC8ijzsxYeHFI478oob
+#B g9U2kkoCfgbqOfkj1lmw2hxh29ANF/fQY4rTHk+KmnXuVBk5obvGlZQ9/XuqsrapV0V3DXWl63dDkAA8qGMEd9yyMPUAp3tolqgv
+#B ke4XaJ7rgEeHTCnvTY3w340XkFB7BdPquCkq/OT+vwORh5DYXVN4ZybkX9HN33nOIwG4qS58JF6k3ZQyC2QboCWGN+X3707MdR4D
+#B YHV0nEzRQ8R3uSlDGCWHEsdHxt1cGCcEL7lvnhssl8mYFmjOxOBB0G8gvYA3WwJmum/r83T86WSQsZemk8EKNJMHjWZ6XFljhNZ4
+#B osRVJI4B4M/XWWYUV0WEWqErrrAujFL0XC5VlgE9lylu0leIncv4b0sVNEieNXMaD8kYyOkNL+fXLjFFX6AO6sjC6vXtDx6EbRhv
+#B bMub4lFFh9wwMhNWCfdtLEh34BNCe7wrw0fbntGEjxso0oEA0mZCE5RITGJZTxPaxNkXynky9pLxlJzIOKluHC5RIDTAbQpMZTuD
+#B +NUxkmmacOcY+UgKRi9aNyH4FVwkgCUKeJ6D68vFAi7JDpmyOmeryAmI9OLoYR5MS8jERjtIqCWMdxqAOLP45AkBEuOTEyPpfXEn
+#B uUCiMJ3Je5/szYxM+J8Vdk3nfI9Gc9kRf5CWmGwacO8fNl7/8PLpwnTO209+GkYc8zetmUL4sO4BIZUrTxh02rdOISZOLWy2gXba
+#B gZnvabnVGAHLOFpW1tRG2PwjDXWJUBBCuiOKXQ+AQ17HUjECn1ieQ0teAeLDgoEJeJSKtVyIhgxOI9W0GgRM83TWFuiRYrPm64eB
+#B P7y4BALOCrWBm69GNwsIHxYephQH82GMB0OXKkz7g56lJcYuuMgOlrbd6z881MlUyijYBoxiMPQieZj0kDKwHyV8kfeAvioV7zuE
+#B J/HlW/EihxzJzmPJaQyf7VulLWzAX/h9NuQc50MIOcbLYEBMi0hPcKn6rRZSqc9XCYYtcOsyHRtaIaKhvSu44PRWnd8YWmmT3biM
+#B h3LQFrvWXq8XmW2u3NQUE53igyOHVf+jiq26lLVfrqODlBktkwwUs4w6pVOD7Us7kSvkNEucIoJhg9LXHyMyft9AaNkBeZdyJSIn
+#B l8FJdbFpYG3KYXpaD8+EDE4Gf+nDhHk1/bugS7U0opOHWxHN4iNerQEPsx5UdziCEKlRWUd7pCkKgf0Ks6OBjxD2PYxhYvkLFbgE
+#B VgUFKhuNd4xquxphhAoLDyneCKbRiFqBA0VA3pU7IIY+xn9AqdV9M+9c0uDlETZIfqUSiVQgug2+3DCkpPok0jnNAEgKXEwQE5qu
+#B kW+DW4SgH+SlrthkcUU9fRwdRktqWWXBllzzSbl2ty0CHZ+eEaXC7lV/uyanc3EEyir0jNmJ6UImD54mIUq0jnEpV6HGXC2THsRy
+#B lBLpodrVuAC+85rpcPUh4ySsAIEBbbht94+S5hXV/HnbRPMG1abBcqtqlAYFrgUrUHhm2hMdJbruqtUAnnACUsIkqj89ZGGdM25K
+#B MyqYCXgdH9yJ1oA6hPCYFKCSjdrRCRCSLHiG6AjSPs7Bw1m57AQVsLtq4fL1D17z9v3boy11uaUtq8vackldLmnLtrpsa7Ht7dsK
+#B IL/T+GyUrdgy/l0GGm7Cv8tEkF8GKX6Zi/BcaTOrlpcpxV4GarzsEGuqvlluoWfUMo0bvUz5kGXOoSxzvmSZMRLLwHZoy4SdUJcR
+#B S5ZBJbDMVATLKHviC2i9uUwExmVs15F1llGCWXbFkmVH0lgGcWDZkQloHcqXSpQaSjv9Q3BZrA1ymPv8FbjiImE1qhAtU4l4k9Q6
+#B fgap0GCAIXf92aPv3pPJHbnl6LuVsSO35AmZbh9ExZfMtxNyN0xtzmKRc7ya02BaWK9GFPyH1WpIohds1p8d1hlahwSx6UDGY0Pn
+#B aq22WWK9iWAlwR2BPRHZDL9ymMW8DPRfC8S+BNjhKwI7OlnBOdidqCzqkDBVGDW24kkZK5m/4xvpjdUPH0qrJXVK6CwCwVBh2lsx
+#B FDvtTJ5elvw/GHhdnG/TbBpt7jkkcLNYPlgJREOeQ6oa73EgprHm7YnPaEs8vyfLMMv0k4TcFNUjh/GavO3NBywETC88CnK3EoBV
+#B 0Y8NJeDj2TaCQ7BYO4pdOElbqdULXdGY8zfMX1iGJ5rCRAyAYSng3ia3x5C2Y9BMn/7IpD6LiGOC0DFABtYzHCJtJ7IOUd0LDyl9
+#B 3rlyw8TYyg27lZW3XJYpKBeA1e6eI7dc1o5Cu0luQmjybFtL6x3pQiGT8+Yz2aHahI61ZNbWoE2cRWNrwgU7vkneCk6bU7nJqUyu
+#B sA/yX6aHswVBY0xvUDC27DxGRcwRrkAncIuCdB1nMswonnm+sPO89eFd6YmdmZGYt1FMuDOrb2dDpHy1b3yMty6kC9OEQwfPcYId
+#B QogBmkvevBIDoAAND5kfbQEGktuZndiJMVW7KD86PTbmRxyJ5gZHAFYKU5CSnZuHr4OAQTQGIEQL82b/QNwA5+akrGJCOfpuUk3F
+#B 0IiYWa1pNO2aGmJAGKjeBT/sS7wSgpHFthg5PDkxkZGl2eEud0KqHU+zcJoUawlwYF7QJjR7sW5WvP06YQYMV8NWRGxmxYfVBrrl
+#B 2rpmRQ2WqU0WeUyyXtg6bRXBd+SWoBslSBw0vqtRo3EwIv42EmXVKpiqYTXqph2VjCtBkHciPzWZK8zszY5mqUXpXr1nVMeYeoFM
+#B ORiR6ri6Gc6MjU2PpXO0q/E6KQJCkt7qsjsHo2QgMYCd6Aa3RP+h1bCfzKQClLwWBl8JnBWSNOaJKuTHi0KutaZh87DSblBH3ynk
+#B nBttepGeSKvtCBPtQEqxVSfB8TYDsVMxXgHNq7MO201gfjcnxw8kKHJPF/jl296HyLno5a6U3UBXMALyOhfm5FsTxGolyKABW7nO
+#B D72aWippDC2c9sMCMIQGj8EsnIH4MOExFky5H/uibZsJ3ejdzsIcnF/duuH84Q3n2xdAKMEh2wx3N+cjUHa5CUEp40z6cvnlT98y
+#B DCjBzLnFbIMb/OkHeyhzSmAk9RfvSiMS7qVNsWIDjvu4nLVL9QV9aTeZbzcRR0oh1lZa06wL0pW64PwEUpKZzvkUSjCFqi7cCkd2
+#B 7pgKIUTT+ZEwhlJ1xoPXa/5RQb/YBA7P+w76w3d8KPLOSxBsNaz7ml6xMQapYP8Wdf2kJLdJAfen7VL/p1Qieax7iSqtVr1zMNWO
+#B ZkJ4Rxpic2NvFWKz2b3rCGRDwpWQXnIqysG++G/+oGwmDfOGmRRxstFIIbcvrFVwe6zRSWDzFzJABzW8YI3P1mAIgEYk6JQCmQCY
+#B zCzzdWGtEhpZ1U0/P+WsfcTNnkl7AJqqdnQwomOXt929ldbIyh1kT4Kis2moj1nYh1VTEX/I39xIdnw4S3iPdiKQk+7GDci2AFFz
+#B 5xULWFiIAdYpYIRXK4v38xUgJE4DMSxiObut4lPjOSo7nzYkTPUnY3B0DG/hDFUY4jFk4yIt8fCYkr5oBiayDdEKIOYjyifEOVet
+#B QUSIBuDnOASB4emeooEvfAojk3snqElE7DhamZ4S25DMnQaNUItOIOhVW/N3EGDS4xmQL0XRRa1ppirzv8dLuxKVXIpYKluCSyWa
+#B GoUScMl+plILbRbuXojQAwyUrRetqG4jVYxK3yZGx9L5XTPZidHJmfSeNNlaO8YyGP8oEA34kC9jMPMQL6ksNkJbQQb9qgt1kywb
+#B hBjSS3FFLXqJM1q1FGNCFid6HURbpxcImKJiFB4IhqpMLsN6+A6uVY3Syl1iaXRUt30JNrq7MmItiAlTghatoXKK6wXeAcUcbsPx
+#B 706X1AZZKTzTtDm1WbXZk6g/e7O7Fq5zeKsu3o6FIjAFO+aeLIGC0oCkwiX3DtttkOZIoHkLfOsLjaylraztrpkKDe3va+eSfLNB
+#B JCXLikZGMlO5zHAa9nAkeDlZ59eSgDGkRw37izJUIA8IlaBPAuOsSyNA8rZEzAtxtGfHt/uWB0HwZ1+lKBbigddVfqsdY9OZwuRk
+#B YVdYpitEUCfdQ/3IYbMJEQbFi0vPPHhCLIPmxGqbLq+r3XFipnHiphC6Dxf1Ob2bLbgIxFwIaM7JeCh9B62Lh7rvJT35aXsX228R
+#B MnRB3cDeodqcLrdfd82ciO23iERd6CoqI+ndbzc6PtlWo28evW3GlvDYdxgb+h9md7Ub/YkZeeimYpGO9IrIbDv5v7YqaOXOcjvI
+#B Nhwi7uoCWfnMmvzAGE9PpHdmZvbmsoWMAxRPWtqGWqyQvbl1HfsyQfiiiA9sba1p+H6a4mGe4A5QKUH2dMId6Ji9pKbVuJGbk4PQ
+#B LVHTyCoYOl0FCCNtahUQwCFGFKwO5pn0LEbcqaA3FPC6AqNPUzWZBVnorWrRpEHjxYhaHuhH6nadiJZ6RX7VHhaj68RHCUtPFybH
+#B Cb0ZlgN7kg3TDa6FUA/DVT7/mrZQxKh6/lHQ+6DuJhJXUn2bvRrTVnMJg0Idi1si1tfCXGBpy2vdmwN8kCjWNbOoZQ2IG5lKYuyH
+#B vsFBpRd++BRleElTsTTRuremViy91hQNJG1mLulsV+iMtBlojUXq9jSnG0JrYOqb9E2iopq6mwkQrwpIpcm5KOkhzpdlg7LRF6BU
+#B tdT5QD31IKmXSjrVegLVuDJNvjXJXgaeHexKwSeSiB5LatV2fksvkx87xPeHxzuenuOIWEGlig8eSJIEAUZC2Zf0Ko1YDSl9mNO7
+#B Wuqkvj0hmoJQXskfka3mC7aOGTrJQzeOWYh5YF4rNskJ0zq+c3diskBOXsojzUxNjmWH982kh4dhYcNOY8i1xTMRmmpZtSHfmAL5
+#B 9RS8BdFrungapJ2kw77DAE8AfpCTE6H9YSALagBhyY1mDe7OxuqU0/VH8iqWtWIlr1XnpsgxpVsWxDwla6XPaZadaDjPEmzOo9mJ
+#B zMzYJIVHDCjYFD1g+b33VCY3ns3nAVo7c+mJQmaEMKxeNcHqehyeTOfyq+3T6TDE01YSKIdjd7UtdvNheBCcwzZ4QW0qVRH0Pr8b
+#B VDk2gLwybzVfQ4mdU3kwqNiTHcnk4v5uEhOZwt7J3G6nRICLCtfeQ/y8Kp6PEIp4t1FfNHjr0YZcnU42E1SSMvkHnaMMQiRhSfab
+#B nCMHExAISrkYWsCvZJxwD3lw9VptWUpqtqLVsE0AEbtrdA/IL6NAxetsFFHlgo8gb57qBvbGZ8imGbgvafOKBWhCMwZT2U2pV2lG
+#B UmDGIRcDeSBsWcyHPq/Vt667qpKoErjbzZJ2KI6/6sY8/bn9wFC710FFtDviMjmYbRWCjntYJ2k4hwV1BG8ppRDqMgS+cNlJaJab
+#B eL3LWPjHctN0HHe0f8ibWPj4wPXf70bGgyCapZL5RzWBLaCXb9t9O8n23WBu33rFFQl6hbl8+YYrrui5sPfgyltX7tzPmGjw29Vi
+#B iZraoCYQyE8LGbs955QtyWweiOsIV200m6Prfk3HerGPNdetqlbzlGMCrKeciS3uACs+/wZA2n0QaLctE15BxXswcCcb0Js4zYep
+#B T0qByCaeSfMPmzg6iErcQ8VZYODs7tQqdABruxkAwhO7P9i+++CNg4Sm+0AjX24TNQSuSLJYBlOoqK5sY6OBkLaytYEc8ljicn1/
+#B YEXqaL99ISZLp98PCt9X3ir86BVf3Bmw7+bdqSzWKFkff4e8yKxYhFCWVEixOpyb0s6lawflyYE8i8GS4Fa7CxQiQ2RKd1KbcDdE
+#B +Jxl+nYijc6GYh610E/bURy/JOIdLolbKtYlCm7Y0BFbxMxQfBbJ/d6deiXsVDoGQnkIR2cFpAHWAvodI3ZcuR+hS2R+9nKD0/yV
+#B uEjsSgrf9fjehXMqbmojeRwyNBYwOZFtc08JI0VOa1y1y4m5ar1uRk30dsQH6qwFP7cpKS0FmW+ArtZZVkIeTMhpkqpgz08MeO0Q
+#B THqGZoxSdH1yvfAjvr6Ny0kus2sHMKzjmXz60riyd1e6kE9PTcWV6X07p8fS7cNMapUCu9qnCoJufKtoSX+WjWhkvTxFGmYrVkJS
+#B /hosmJJBQ5AQUQ7/QOwJcA6oqvSPRkPg0dgkNESJTX/Z8MvbZotGPmlhpJMWxlBqrdyF7dI3NAYKja5kwBtffdqpRrMG0yxJ6I6A
+#B 3+lY2LDpqOmg2ZixECuDRbAELSDzZMANo6EpBELKv1OQOrv+SFqFf98AybovUCw3p7BWkbpUOoYTJbPewGQoTiOhIf4D2yhsC0Fu
+#B 8ayl18jIyUbWawICiQe9D43KNJ0mKe+N/+lwf+BWtz6urL9i/XqfIxd12PIYffhKiH5com+l78gjY5BwORr89nFEKLhoVk2DTOdD
+#B MHiXjZLtAsJVdTEGujf8TbobUrdX0RAsA+XFxnSjopV2qVY5r8n4LFaSRrdgkwp6uMnL43DbFWZhm6qkUZD0Qsp7loEXF1L7xDyd
+#B OgUc9E3FOjUx0KmJPl8TDiQwMv/FSsBrXQo2tCCJ+vDPCzCXvPrqxMI3G29B5pA4RHa9j2mXpQfQyrOauUtrgJS8o1mVbk1MFc5v
+#B mBiiXHyMCqtcJj0yMzw5UUgPF/LdaY06bjkAA1wc+yiM3+7crKXdgmwX2eYEec62kCS3Jh5lkGkPrjHYFVnTNDUDswqN61VyWPmK
+#B c+dB5AMQvMMqgY53UwI9xmZ7FKHMZeBvTViDjcmZZDI5FtSSOSUF1WpIBBRQRo+xobjilHQpJSHVisGrq8SBpma2gr7IoINTi7YF
+#B f8G8KTFcr9Xqxohqq7sJU2clpsp1QwNfkkJmojAzncsGnXdVGGBoXKjuOhjJ5qfG0vtmJtLjmZAQUN01NDE9TvikQAsSn2PqIOX+
+#B 6ykQFCuL7YLJMDmpmABWvFCfwGxPYVGIHHuloiff3PZ22dboJvDVSbWvQ40bwKgIJOVJU0DftUbd/zjmIh0SNcwBDKGVjLrkYj8Y
+#B F6aYKFbrlt9uyO+m6OwBiBPJ+wsrQ3fUEN1snkLBqm5HyGqpwGkBqZAJq5gHUzXoSUp9bx0iXAlzIQUxsULpupebCZSugvyggihZ
+#B lfIxkNrMVnXDiqo+YDlEbEdLJG+0V1kucHcmvvgSjOi678MAZSCkOH09YdAyqqiXwAkwqAUBZSCkDASV0QlWxn8DYB0zVvFh+fhg
+#B AREkO+r/O2zwD9GzeH/wCYbwIaF8lYShkh3A29H5VsKIxUTTY9JZoJsKKZU2VX8nUoncVCuuMOWVFkZ0uPnwyz1YQeAn+4HsY20V
+#B DKG9Vcn+w997y7pN09FCe6H3fDXVVGHg2Eecjk3G6D7qrKV0fJEcroZzMYw3SzWfVa/f+b0KjDvVYMgX0zMpt7xEtmT9g0Me1FQg
+#B pAoGmTV0eR5UX4thsgnKp7oFqk+htK1WtOhAkAfUKS8Nhxap45POMKaES5V8O82NqQCp0mthJN6quCQeC8rvODHdumbwgXjM8dtQ
+#B DKuCaGlV3Ee+wt6gLkzcCglYhzeQfFOHDBZVMGywDqvnIjt7lSB/6wZhi/jvkLONKv92qcY83mEqFSKPghnEkcMY2zk8+4g8sIOD
+#B UwSRIDTbnLpUVQlECYIDUpWahIKsY2ueUNxuVQjpHJqKI7CjXcS6PLnfmar3qTBhCe102zLqrmVjZwMYsMnAyNXdEozh9NjYzNSu
+#B yQnqddG9+YLPDjJwyNCRxBSvWxB0RxfV+3wkmx7zyhaCxaStVbeCmyo8YjmiPdy0+y3UbhLjz6LY212csIBKz3EKiSvr5oWM6kAE
+#B dmlgRUkeIyIxhOHXzOEOVhh1fVyPWsKiMuNwmSFAF8q/kMBNTJkcKQMK0zDWGPCdfFlQlzBmZhzjBRklMAhFhW69CiQWdbQ2/1av
+#B 1mgAGgjUA5Y//Dt8jSVUo4WwRKO+cNMfbUGzH9VZI/Yx2FbcA8V7u+gDDQyKKsrJEtO50ljgDCoOTBAiLYNF/kajZixuqC1af1bX
+#B ncItmlTdoppvCKHeDZCo3ailXjnSJDzBbsc8kkBD81wKRBbBgkttNKB1/n090/U7v0ve377XvrektqDhJ+gBTymiwDdWmf7wVsWv
+#B vm+8L/qIDEVjv9d7byIiVg3DEJA/6+mVAflGvyAgnC/0lgC/0qVgT9ldxcpdS4RbMVg3Qlw9A8fq9ie+olXJgcASSfiiu5dhc9NX
+#B ID+LWScgtFxNiArvti9gDftqafRehP3UxXcaYglOR2e4Umta9KLEyaHhNk6zYripNFRbdRpgEaLIH/62hYGh2RdWzm3LwWn84tQR
+#B kBfnV6W7g0e6B49xtUJDUaEJU9P5Ts9HCZuOK8XC3odY6McVwYp/Ue3oKoMd7qwDCMHSxxmLYyccZWMScuTxlRE8+W3hB4UHNUX3
+#B nh5zul7NYzhU3y5czYJ7l87bhGTppIvjXwwBV130cTOvUEySnJU0KMWSbo5rRHp006lKInCDiLULmdmIL0Ysrmq2dNC56URmnkz4
+#B 4OQcnrDs4kdIC0F3NJOW8Bobdr9PlIDJhTQbpTOPeUMhOwO5WElKLSuMooahudz2kOfn9YKspyMfyrWCNqaYldFpn1Gp+Fnrg4VD
+#B wKk60feWUV/pu0X3XWhvbIz8jHMvW51L204aSZQ8ICKmD3RwNeSCXGpVgWX2okKXn3d8C8lUGOyuqesKbRfnsQfzENuPqB6gvwMB
+#B +eQgRsseRM6O4X7dbcgqhF8Wiq2zBezYPHxcgkBtT7Fi5266jFfOJuBK+wAuvtVDZPWwjcuqtdm37ffosSJJ6OpRhcOQ0tfV0jFR
+#B O1DQswCsLO62VKzDOrBbMP+IIGzIMY+o+5WULR0GwvCsXOiuXT05fez2uL88P8AkTXE2QPqSHudddwP8QKc44Qjhjhsbr0Lrhlat
+#B sTOVVfMc0yGnnKs3QmMNquJ0jGjgJJE81CQPDVlJo/MRxKcqTOBiSLBIACw82sbmhCjfI8d4+LhYT8sjKRHagaOsC3oHH89Opa3h
+#B Rl19a22z5PpHfEKIMWVoDbXKx4972mWnY5S3HgdMZ9HV6BjdSa+OHLjK0Ba61EHD6ape1KMtYPXjwmj8JFYwKVxUY0pkL2z0NBV0
+#B CXRqmsLFKAzMylSGuwMvwhV3wmjYRAJjClNmBMDk8tFd+nLIwjkyb4naVoW7FNTUhpWYr9fnqxoGr+rkgBE2XmGq4n2JR9yKtxEL
+#B wpyoH9P7iQNN0qrbkRXlphOde4z7WVUH4qC6a6EWuKZy32mq7KauzwEnaY/nWwnjvvidHx6N65HQfaUZOlj++LcXe0wx2l3YkF3W
+#B 5a2LskM9eriiYiIRLOdPJBKEwMnrmZDrmRN81YJrP2morT1aS83XzfY3LgG0OI4bmDjVaCvw9vivYzCqe/AupjNR514LnusWKckX
+#B oTTrwGe2HWTCSKrYlHhjU1Zr6VL3VLZtXCZsa5XXF7idCGmtsjM+eIIG86FQ/QuhdjaLXQu2UmzUoHyBNzNcL+vNBIO2Uu68HOMo
+#B J/x/0FybthfzLAxlQggg4cpLBBRAMBayjUEFL9vF4nUAlInxqC8Qlg9vP4Lo6iA+Ui16YcHqrnaA7h5inTr3LN1GoydHO6zgIfAu
+#B 5zdMmvLgNTesc/t98Jp3UVot7A5CjKUbxAVZDbk/H8wcyY3zhlhKZiHnSCB8sblUD2w+g7j7XiqadFwJQarlmBJsRbYmbsfBNQll
+#B uDtjE5/3sWAUfFaBVe1m4GmuC8zCWQehH45abuedUcvbeIC99vRCGSvSCVxHCDfqYYTVgYnsFjxOcbPrSwPCgCOvTla4QJi3qubA
+#B WoQvL0Vz3jP895A4oKLBCM9Ao416R7Mi+IQEGcZXHiVAMknzJ5eobNkXxAJfeVo8siUJF+YlrjqS1GI2TaAeSrIq60ohVBAG0EET
+#B wc+UPBHuWWSChFqx9TnZfpUVnseF1mvUszJcEUWhDflaMGI4F5Agqi9XAaGEZJG2tzfAmHloXekC8AYf8tkQ1IIMD/KUaJjgWjZ0
+#B Edc00MaiOlWZd924ImRACfGyVvydWByYjcR8LGODVJdQH7krOnwaXjGKnNhMsMoac/UoaS6uJOUkJOD2ivDu1mEcPkG/3eCSBTGG
+#B wsjhWynYIaIbGzgt4B1zN2noaUN+gt/ldGSYiaQ+I1PWYqwEx+tfTdS03nWl7eG41t6o21FzrGovidyc4qXj7HKcE26dGaR0dxQG
+#B 2qWUm7dJWI8jt/IoPgo5gBQeyMvpjkvRlnrksLJyl2XboMiH4D9gij4P+Y6A6ef9sNAVEBfCMZsIj153TNqHfGZiZCY/nu/O1Ekm
+#B mlo1xkjvaOrVUmJPJgc1EvmR3TPZiQJaiEp1j4GoLfmaxXreurVYVS0rcaUnzH3btekqTiJ83F6EIK5tSasFQRWN0jgppxMKZxcI
+#B MpPT0IINCYcldfSwIAzygl7S+CuK36IfiFzNQoCvuDYbPnxliBOWBc1ncealy7C0hUlPoD2rZtl1meGYIK+4yS6h+MxsvQRmPL6T
+#B IdSqTJyVYx4bD+wRwuY0FGa0cvRwTVW85iedI6Hw8uliRytnjKlXwVDLEepYrte6C74jjTmFQa7zdt3UElnqu8ThXciOjc1kxyHY
+#B IY0wLXFvcZRrOB5vaM3V02fZ7mepyw21bGOYwziRdm1MYU7+avN1Uw/xEnareEyyUJkVMNkOB1oY4BI1tUJIi24QqqQVCfz8751w
+#B kdkJOmb54cwhKIQppYq5cFh2DU8vJMMgjIlsgOp5OQzPeydXYI06yNE5silD7iJPL9L9C4CIgcfUMF03B1CEtmV2Tub2zYylpyeG
+#B d2VyhMq4kTV8ruGOZ4nHB1JGyMGCE72imHJOFYLpKDS6TqCO6KvRLhq6q++r1tXSmDqrVaONmhjcINiZ4MSCI+t082e286PjlLLB
+#B 4mg1jWKZpTCrm5y9MmlqKoKTwCImhGikck1jaK57/mkbtJR/Ava0DKmvMr3AOuTF8DhIkYEiaJtHzlaMA5VY1VWYbzwRuqt8hNkN
+#B ax7wOGBUur6gmSY5B5FM140RwnCYdVCBCHGq9Ea+aZFegBxEkVd2B1pWjRLoN2n0kWG1Wp0l62ClyQlMT1Yr6j1MTa1Ynzf0Jc3c
+#B nijx3py3tm0lrHLTLtUXDeGx1SRMUEIYHpvCodPX/A/5JIgA2Oi1zGJvjUC5F3ipXpACmzXd7lUtsmlVo3cvocl766bDU1fsVfWR
+#B JJ+NAwP4l3z8fzcOJAfWpAb7U6lU32By08Y1yb7Upv6BNUryUZqz59OE3acoa8x6ve2sOr3///TDqJcCgjWseYKt+emn6zVIKaeQ
+#B fWbW9RJkykxM1IksxcKrd3o/THaooVU7FeOnoqTYFGGnCdGn9FdWgKGj/xVzPU+w+I5hr+Xt1q0ESiiS59kdIHeZp5+OYofi2xQK
+#B RCelIgoQMSQUBKgNIk3VCYXDbEcCcSOjsGw8b4Z3zWRHQCNjaVZVn2HwnynrS+TXwqaIpAoGMKW1Nm2SvHdYzckpaNi/tgnh/cze
+#B 9O6M28cle+pwNV7FtG2EFyKnNgsV6Ooq5BR82NQwQZ2oNWTUk7/y8NqhcmDfRhnbYbQN4emJ6CqG8ZShmr/pIiTik6BuFFeGHKB5
+#B WBglTYGn7Dpy6xIkxstQ9z5ywko6SWTHIeViemIYwpzu9R6wxTJoa/L1plGKhsl9pAxNjbFHnzVpEE/fCQgfo5YoInBlwy8KgXcO
+#B tVm5PLAfEM2A4DpTAm1lvOb2uDJXVectFkcYGZUsyzWE//oEKFp7OzJIBOuHhkRU9C8rrGZZNbXSlKnNaSaRM8mhHWE4SsDKFxeD
+#B LU/lsnsIQyuxWqTZf4PPiYDq3L2pZkWdIXyjMYPqINK4BJhYS5YiWb4N+Ecu37RH8YEYgWW9QZhKbd5EPMC9ODqZy+zMTU5PjMzk
+#B MuOTeyTTRcVGmBrD36j3jhExIES+OdTFlB7FbQgfAxMIFAnicvJ2LEMHCIBCS55EPl9I5woQ/xnE8OHd+4T94ZXb9FFAezJXzyEE
+#B SZd2zkxPjRBMnBmezuWIXK+A+NR+tftjsmay4+PTBcjaRNdUUDKj9W5DM7I+hTqkVYgrwA1zYUGuAnPrJubYNMSO0zwp70Rm70wh
+#B nd8NU5AWyGUmcyOZ3ExhcmY0N0nnKi2Yz07sHMuQclOyQbiqojmzXptZJAdn4AKcz3lKDwCdoJsjHFEQJONC83G+Wr7AOwQR5AD0
+#B HdweGNL9r1ylcArmOUsPBXqQD5fvC9pfKi4MRhitp7HZTupROBbFbUTZFMj2iZ3gWRXrQB5C6/ujHZFiZDxg2mEPU3apAHYSUd9R
+#B GCU/IbTYeL0U8wmRYlWIRoOWeaDDqzDldqleIafPg9dcrwBxVoA4g7ioN4iIa+mgD5S0mK8RQS9LGJ0o58tyiZKpLsJBmdCLM7O2
+#B MWM1NLUyY9QXQwfEsIGiW7DUpDFfB2VDkHqCmiWNiBHSP5GqmzMYh4b8q6nmDKVocdDkNdCHiSKNr9lZWApRGg3QXzx5BcrOSWSc
+#B Llb4eeW5pOoydc0xUlBpSaFU95J/+IEbJpDLWgZ23c/PANdC2XjHX+t/jix/LJ/u5H/JvdoqdAAd5P+BjclNPvm/b3Bw8KT8/1h8
+#B upf/i0Ug9phWvmUxJEiLD0PE8QVdW/TW9lbDpJ+rrTRRL+EFvSOMBzGUCOSy4XUlnTtisHAumgrKDq7TPadNbWq5nukmht3XalpJ
+#B O+YWrLqBIckg/YQBVhLJMbcqZp71m4L4SLszBFnQbt56d8EKD3l7dq762/TopeRtJVK6VOS4Nsi6aCWpViFYyCmCCyXOUd4NnAmm
+#B 2Wx4hy0fcveHF+/cO91wQKzmSAtuHDCHg/Mt+GZ7zCecr3XGwI1GPa/DFx0CYXPkuFhJDUrjS4ZPED6+/ny3ZGjygxPZLl6nbBcu
+#B flzHD8+gG9QSxmsnBC5OshfUYIg34xlCBRMjAo3PUuFK20u4hPqipFt5KuEymflctsS4eJyRvHeJwYi/1Fa9hFZY3RqciPVD6gbG
+#B W2rOc48KMneau0FGYK0drT2EFmdLUTbD4O0eNkXa4U1u95lkoTnfcFUn60rYZOro62aalVhXEpjDeICW72iRbVE0deRUo2SkQUNa
+#B 2n2bK7b2mAkfbALsXSBMOmPwpdBwovGMEa421OOzE5cdGuFFPmujDmeGdDzAz8pf+Pa+gYm32mV9wJUkvaItJuatQ45ZGIi4HbcL
+#B 4WVwbwpm8Lw//6qzZ3zdIaoE7XDIDQMBFtDOQ8TjwCU0HzxpTUJP8DZbh9vspNI0yFHKZlMmEtYwEZ2kmT3mQKYC7AiFP2bphjai
+#B eiyIgrS+P6kGPg2Xjxzo/0GvE7vi/yfNWSACq73345/2/H+qb2N/ysf/J/sGTt7/PSafrvn/Drdq86baKENe+mHVWFCt8Nf1aj1w
+#B 2+e8HdMNTTV3mmpJlwgFTrEpgqrt3trl0Jc50rRa7dhDvqyWgreSKJXATuAvKnW7qhuJGuTmmMrKnqqzluxxTT0ofawbsscWecwE
+#B HbYVo0W6DFv5LUmMiDviC0fK0SCXGa2LOcHIgbxjMl9Ix5WR7MRYdt9kjnybzk9PTOPX3ZMT5Af5ys8nNNDHikO0gQRW95xdKJxo
+#B C+DrQISSucC7Gsbpl7yw5Y8t1LwS6cb7ArLltMDBEdc/iv8m0hOF7Ex6LJvOz4BOOhaoU1arlVVXKjZnm5XVVqqgwmpVVVqY/gcw
+#B Nup/aaJidKtCUdETXkgshGl1a53LzdcXgI3oUKp4UL4ixZb8uZmkzwMTK6nVeTWnGQBEAom0P0Z78uDmzTs2pYZTwzTZbhSs08iz
+#B zMaBdGqL99no6JZUMik+27RpdHRkcGCUP8NmmUYdPWD0Sh7x0dKjZs3aqoxW66rn6IcxLpCxReE9ZDmZi0FOXvJHyNg7F1dSgm6V
+#B ojHZulHyLa4stJPU8vqSBhex80QwXWTXp2X2t84f1OkTqXQr1idVoRZUcEeDS7VIBt035z6DZSorFyrJRP9G9zGuEqEt2FIMX6c2
+#B ua9RAY85PQTi6zU9BFDw/8oE6gjPqC+qvbDOyYOjo/R4F5dtdDSVTg4mB73P+tPJtPvM1+YcdOS0CiNIbKTLEme4nCjoVQ0SyyaG
+#B x9Lj7gWUCym2RcgUvdTfO8XiwTiBXxyAdaHSlxiYazO5LVtGRzeOeCeXTNJnvgnQC/5uh4q7tONAIfFDkq7yHAza+xu/phKD4RMI
+#B CECwDOQzuGXEuzSjozv6/Uvom7m0reDOJo2PkGVOe3asM/+Oa943iH8G6Z/Ng6tBgRDVjamSw5Kcn8iv+EkDpKdc1Eu2gOue92Ay
+#B Utb0+bIdUsCoL7qKNEM16qBQ8ZUp2UxdYFFbCVCqJBPJ1MY5KurDjiW/YbJRaA/VMEimtC0CWaKnJSngqiiUDUQctz2E60LIF7dl
+#B YM6r90ChnvvURfGc9wtIwqEP/myEdCTnCMEkAxuYI4hGeJOojQi30XcNRStyLoPW7euDujgeWEdZQ/3yZjiLQtvpH6RVCcEWqm6S
+#B VnVZGqw6wIbfh1UhoxqvPki2Tyzme5hKbIHyKXiDg93smXXfnKgTdZaEMkNkFajaBJYOH0HrsKwpsqYlPmSnWm+vexnqag4Jz5Ow
+#B EM8hDi9575J7vHzMaUU7yokzPSugTiykBTz3xS4rR25dOHJrtXjk1poYuR4l6YooSac2y4TnMoaq4mhBapyvDNIzJjkwOBco3oBD
+#B F2YO9TYoFBH6CRhIvVSw+EE8o2mplFMM2l+E3H24DKQVeJAaCFbn5yEBOFmDBjazadCHJoRvI4d+Fbk3lE8Sqjk/G42yStB2H6Hr
+#B LjnrGxyM0/A9ZDR9uHVjSmpjkm7bvtRAXBnwOQ3SpRrWzWJVi5KThhw0fQ68+mNsA8VhLFIlO1knZKnEFUKHc4AnYvJUVkKKguqQ
+#B AWnAMXUWFf8IKnLCboSh6XQRB/3gwpDQmlFFbojVSKb62F4mxWF/ONgOQORt9cuamjM1DBXSIIQtukibGxx0K6U2z0kcRSnWpRJ9
+#B bkEJss2pUEpH6G7yviacd8LUrIDDLDynWXRwT5X9XZuKwCLzD8u/c1DZNoR4CWQhLJ4YzBXBvSHwHj6A0gfJgBEsGxR3p5C5ADwZ
+#B 5LuoDFwMYjBvA5F/TmiErUmgKYABET4BBoCqQSu0g0DaUn3emocCcGRtLAbACC9l6XqQUvGt6IgQ/hSrdC+h0EQa8lM776aprNxl
+#B ap4dU68WEeFS7ATZ7OIrxeB+kcCL9L2YsNQFccjkQVEl+xmbjCvsD2Ukw8gvY0Z9NJwRhiAP2paUI7fYqaUuTgO3BbIjwGct6j2U
+#B UIQWKQ/Vu4NSYK1HK+BHeqyYsOwW5gmmMnEefiXyhdzk7oy0sFmvaHuB9yJV+r0oFjyT+sP2mXPOcGpSIfSlX3bMuH13OARSg4FD
+#B IDXYJ/UPD19Vin5AF4GzI+NqMG49Fqej6CKQJFkSS6vN1qtbwVhKWbkJtBVVCJ3vLiU8kk2or3+QjZ3/E/NV8q4AEyxSwkqIxYbV
+#B hrOy5HsCrVfb8BCD0szaeMpXCJz7AM6sy76NcxxeQfJfZhItK7uJyz1RyhNuYMvu7Gx8M0BfbAwwfnOME0khBxhDJjDYMV1UEJPJ
+#B kkKUiINM+CqXYde7TzbQJwAmKV1q1C07S8SOql5SbW3SSBt6jdp4P+YORj79P9n/vSe8D1ADbBocDLP/we8e/X+qbxP5owye8JFI
+#B Pv/L9f+S9T9Yq55YHFj9+vcPnlz/x+YTsv7cnGCGW3qRh8fcRwf7v1TSf/+X2rRxY9/J+7/H4rNtO1lZCMkJcT6GIoQpiSgY8UE3
+#B 5ociTXuuZ3Nk+8Wnb/PY4vUwrFBIXcPayq7HhjCiy9beXqtY1mqqlXCvDmsEyyqIXOwZtRZgP7aqAeOlQquhWUMRm/yhhjjMdJup
+#B xJfdF3mbHKHscZtWRzWtBB7C0PBQZI792gnRR/Viu3pgq08qkD85DS7mqDWMtUyf2KauLWhoSKYKZkOWt8WiavCintmQCZpNzVu2
+#B 5FoeDEUuoVm/exdVvhFn4L23hiFY9YOWsd4kDRNe1VtKsKsi8xFNhuIBKyWl9+L/1UbR/4s+Evpf0xs1tdGjGq1SQ+9Z6Nt4vNzA
+#B 6s//janBk+f/Y/Lpav314kwVY2Fo5rEwAh3O/+RA0m//k0oNbDp5/j8Wn67P/5LagPOtRy/WjeM492lovm1w+FJXJvfgY35U5NTj
+#B X0XEm5mdx3MJq885nlBdV5+j1bf1embyv/6ck+z/BbXaPKFqgNXT/4G+TYMn6f9j8Qlff8p6Wscl+dFPR/q/qd9//g+mTtp/Piaf
+#B buk/QYx60ySCEaPAFDsUg4gTQxFQFMC3yMUe/+BtDIdkVQSJpgpxqXxVlUkeFHMnj83cZWsoH7HGIEY0BqRaKpEmMSuXGzWTR1Ms
+#B qTx+omI3jx5uGqobkXNWtVQz4fa8rVeAwx966U7IpxP/dyKOgdXT/8HBgf6T9P+x+HRc/+Pk/eHTif73D/r9f5ODAxtP0v/H4tMt
+#B /a+qLc3sgSCOx8/867ZWOya2f1UVHYbfHfr/EJp9Ij+S/e9A80T1cQz8/yAhCSfp/2Pwabf+3m147IJAB/qf6h9MBvy/+k7y/4/J
+#B p1v6v4DBmI/3wodVVxt2+7qkgPf2Am2xyfCSm0sN7xtqhS19Be5acGWz16ksf7/LbYIfUQ3VLgtXJ3Z5RLXVoch4Mp4sk2IL5L9y
+#B D/lnKeLmmtgGw96q2rbJxSJWf06vVtECJ+JNTLFtnruhKb4Pr4lhf144FBkciHif7RuKJIPRq3kRzSj5KpEn+wQIyCrZeDNWRSeQ
+#B SDCDhvfwrc/NWZoNg3AvuWCGQ5HzuOOHc2x3biUla2UA3UICrWzr5VATIN/rgJ6tXy+sGRz+FG9PHvxhn27p/9yjR//7Bgb88X+T
+#B ff0n4/88Jp+T9H9V9H9wIN7XpwzTP5sG4wMp+HdjUhkmfzb1KRs3xjf3KeQ1+Xd4oA/+9PfDC/IvlCJ/BpNK/5b4wIAy0B/v30RK
+#B DcQH+pWBTfGBTcpgMj6wmTSfjPdvUQZT8f6kQru67A93zmzuW/1B09emzok7Z0YGV3nOJBODsnaoR9vxnlfUI/X4zqu2uDewMb6x
+#B TxkjfzYlxWVCM1xhGPDxv2dbYMD/HIxZh9XGUAQv01xJuw3+Dw4qY+TPpo1/qDFs7IOtNEb+bOp7FMfwv4N38J3/aQoVJwfU8V/+
+#B rOl4/m/qH/Db/21MJvtPnv+Pxafb87/GMOL4tX9NS7N63NxirhmbeJZ5E5EPT+ZGZtLTI9lJlzocQzNCPvPjaGc4PTY2M7VrciJz
+#B HI2kJ/J7MznazAy0eDwj4tnZjmc8w8OZfH5mNDsB8epZwODjbm54Mp3Ln5AGIYdWbiJTOP4xkUb2TuZ2z+QL6cLxrOCOselMYXKy
+#B sOtEtDGTHhnPngCA782OZo97ZsO70hM7MyemrfHJkezoPrp3Z/KZQiE7sfME4Kkn0PzU5Fh2eN9xNLo3ly1kVj06sJp1gqNWVbPm
+#B 3ZKFmfRYOjd+HMMSsgGwWPontLGZ8exwbvJ4CdnUZL7gWY7jImT78oXMOAFcJlcg+DcxMrn3eJY1vRtpz+7jOjT+ZDpDZpjdOUEA
+#B OLMjXSB0aN/M5FQhO5697LgnPE2o4+g0OU/yw7lMZmKGpgp0G4SkcDq3uWBMMY3XFcRFN/xl76rKOxbfHerUzfkE5PUi4kwtUdMs
+#B SzPmIWJfd71ZDbBSbyVqTUsveivREN0+qYnF35dDkKW8pWUSkAEvKHYVWTq89k3wUgmeJM87tF7/2Phg24/PamhasZzI0ZRjUJAF
+#B q4XWj7VR76QLhbxIFcIbPWawQsLmIFhLRAZzZSfg+jTKBFptILet14PI2yDJAk8jxWvwNsEqcyhyCTVCEFWQkUBRNBwa8uYkCJay
+#B 6RgvcQW+VlXrLcDTxDhZflNXq4mJOg37ucOjk9jGE/35AJYQc3AIuo+DoE3SSsytwwc5CpAemuVcomk4Xow/YVgvrl9guNt6OUyE
+#B Z8z2ytOCD2KSAN0RaXkfEKVl2MJLvGOoLZm0kkt25bwYOW5mKHuR3ZEdw6wmbH+dyIXsOox690uCL2uarfbA5gzVu3UeR7jOjlu9
+#B EZjLvAN9W589XSWCeLOydEIODOTrHpS9AkkB1Q0XV/9nK29OwCfRW9Jmm/OJitbCyA+PRh8d9D+DqcE+v//34KaT/p+PySd53elz
+#B p57yOPLn6U948oWv2PWK/zjjlCeecuN1p59y2nVP/l3yuic/krzu8Z/yvHr8radd9/iPkMd/Qf77wBOewl499fRTTiUvLyEPtyXn
+#B nBqPPyO5L7nZ/fnU5IbTzn7RDyqX3HC5cu2Wd5/5u5ctvfolX3/Lp7976qnrn37qKUryqU94Ei176pMfvyb5vCc8+cWv2HWK9rjT
+#B TrnwtKd/7YInbb7/57MP3vP01neyzzrrz0+77rQvbn/43F0f+veVdz7w/k9t/Pbn3vvKvjVnn7/+Ezd//6K392/Yv+s971w542eb
+#B E+/43evvPmfynb/73b4j3/jsk57TmBhR/uNvc685+tCBp+394837f371+e9/zud/W3/tc+//r2n95r7oD6++8c3abvW817zrzJ81
+#B zpw/b2f91btu/8CHkt+v/3Lyyg8OX/jMZ5z72T97Xf4vW+bBh39/xjN7Pvil0Strv7ztSZd/8MyHPvyd1934+icUtu03y68aedZF
+#B 59z4vG8/5VdvvOSRb2qzZ97516df9KUXrvvgGXf+ZP3S1Qf6s0djtwxam8+6/Q2f+tqL3/jIwAONd73ky9PPfm3qztsXVj73D899
+#B 79C2H4198Tt3Rt8f6/uXH9wc/dU33vK2G64a3fiJH9/zq5dckbzv4bMnJr7+12/at/s135r4+/VfeNttl+wfv/vxP73rq9e8+oG9
+#B f3Tn3jPPv2XbOf92/+1Hpi7/px+2hl70uAcHNizs+s0Hfj2/NvvJc5/xi9zbH9n2mb/av7jn/ddf8oJ7towdXlnRfnDjppd8+/qv
+#B /vBf3nXOL3579kv/7Qf3bXnbn39g8w2fG936xO8evvl7B84pfnfTV9Zn+n/66WbrX17y9e/nr/7X0U/f8Ntr1Kvv+OoHXvqjzIc/
+#B eveZhTsvvr/3dfbf3bRp4HHVyf1jxbvf/ZszK1/6P5vvvP3Ki/Tv/tGnN/3rzdd89FXPf92H6x+65ynNn50x+i///LTal1923uSm
+#B pzzpoSdvfl1i5j1f/9oX37Luzxo/e6rx9Bu/9LqFX/zohg/9+Ves0x94cPChnsnWeeOHz/z8E8/753P3PPu9F2mX/Pany0ev/eZn
+#B Xj78Jzf/4+e/873rN6m3/u5j79x16oafnfvun/5l8tML24yLk+mXD934suc+44Lz715/+1P+6qJ/+vvXTF6/51kjsdHY528durr5
+#B 8MzlL/w/G7/0jFeVP/Zfb1j6zc+/9qHfvO6BS2ffePEpb76/caaaee3utVfH33zkauO3/3bly15wS/Tw3o+e9aJ7Bq56pO/UD737
+#B 7p0fsZ7+0NgHrX+/68ClX/zr8ute8aYPX9+aah05et5Vn/7ZyHsaCzfddPnb3zHdM9R/bl+2/KP1r6o/9xn/pfzFA9v/M/vOOz56
+#B u/Jvf/+0f/ra/m9+7qW3Xfrq+d/ce983b/zCz99y4PTP//jqw1MvPb/4lKc9eN+tO370yb/79/v7D1748zVnX/y8NZtf/L4/+/71
+#B s7/6yS3vvPDN9/3yCT9fM//h+zf+7VcTb715YbpSuvY7Nxx+1lteeGVpYuDsN937oldu+NbQqz71+sw7Lv2/H775eZc8NKn1vOXm
+#B dz84/tW/fNvvX3n3fa++/4bTzvtJ9ou/v/3KPz773efc+o/b3jn0yrlf/ftHk8kzPvXxV99z9S2/fe63N6kjka9/6n3Nu86qPvFH
+#B o9/7+b0/jD0yNXXpZef2jP7A/unXPvnqa8/51auvP++9L9Znfv2qg1dv/8XXvvblz1z507vve//Tn/iSi35fO2345+eO7vmzyU9f
+#B 8+QdR5/5ttFL/s/9l91yx/o36Fd9z7j36PO+sO7Bp/zuC9qN1172zjvvfUB9+PID937ljq/UXxL7o3Lz6G3xt99wzp0f+9HvXvHh
+#B X7/+yrEHrz9r/jm/+N63nq3fqf7dK7JX79zy8Xe+4p27n71z1z9/7flf3XPvpfmnXPjla897uHLNr1fuPXvu3Du+/r79P1l+w/A3
+#B 5+efuO3sT1/+2fH9T7j5479/+JFm+fO/+eQnL3lgdN7SX/TUe4Zf/+qDP137yJrv/8VnP/f9s275r8wdT/1S5IsPnVW77Y+f871N
+#B 1z73tB//wwNfqe3/o78YuW7qw994+Rn1C244+uaP7E1d+rldmx+aePMD10bf8yd/V1h+61Ls4cS21/9n+R3PecPHvvWVm173p7Ox
+#B 5HOefdZz3lX68f+9bevdk6mLn2k/q3bp1el7vzBYPWvXbc98zt2ldZd+NpVL9jjk8slnp5TnP3+NusZYU1pjrqmv0cnf0hptzeya
+#B 5pr5NRXyrZVc6xZ/Vurs054BTuBKatOWTQNbNqVSW/o2bk5ed1rKpeFPuPG60yLk0fNPPYXQ/9POEah7J8I9E5+afPO31O+d+uK/
+#B X/nRL08bvOuU2pu7IdzX/+vLPv74G+6N/vi6s8+97yu/ecM11z3uxn/+9NXP/9w3f72w5o9ufeKHXnzOKx5Z10xlzy/f85sLznr9
+#B lde+5fXX3am99/zf/+JDzznSv+vq97/pwMLep11YvPgrhXtKd/d8/qHbnv/hL113beLFn7zlJ6809Auueulb3/+L+Wc2v/K9W4zX
+#B 3Pv+fQ9c95+vff7DP/nlg4VnnBXdn1j8xzfG1//NZb/4s1d9XHnts7+86Sd3zG47q5DY/rL0e9/zqRc8974XrET/9eWnvnnyqd+Y
+#B /dEvn/0fv/yHf5l74/fOOvNvbnvbK+eU8n805//vTx733f1v+tBbe55z+u3X7/nqKz73jy+/8/xXvu8fPnPZuUZf/fs/ahz+4qnX
+#B /PbPXvyJP/5h88UH33D/2/70U994zvgFf/HKK0794e+/99JNN37g98/70m+vu/6Z8cL+l5x786d237D02wtvftyph8b/40WvXft3
+#B j7zppY31hX2//cgb1IPnfuR3Xzz7rHcP3rH5E9963WcWn3LLP5+Vy+1p3f60xjue+o5LX/76r3/3PdWfvvd137r846eMTf318u8e
+#B 97WPNg89r/mqpQ++efYHz3/3wL4t7/vPyz++Y81Tf3zLzuue9v2Xjj206/Sh2i///bKlj//t3Dtf8rh6+X1/dftTv/AX95995+sL
+#B 9y5/Sjvrhz/+wm9edM/kob8683u733LOrxf33my/4R29z/jFb5519xPe8/JrjX/6Rs+V3/vIT5ee+yfXln89+csznvndL3zszuoL
+#B f/ia87J3r78m+Z3Y0i+//eyvfvKcD0cPfOPC3tFTS5kzMo//06s/8Fe3f/B31Z3nnP837/9x8hN979ry9F3fuerKp99w9ac++Pmf
+#B ve/7j9z9qfs/E/vywJv/9qlXnjO15+FvP/HAc+qff+ehTVc99T9/9NcvftfpD9377zMPX3Trtmd/5NPPX9KXsy/u/e71z//lb75w
+#B 5NuRsZfU3vuli1sb9zzjnltKB24Y+vw3P1pPD95z35U3Ldx334//7eh7bz/3BaNXp/7xa2889Vm7X/7RPxl777M/8Zm7v3/O+kOf
+#B PvddT3rJF741PDiavPBly7dt233hM2e+/dxf9fzuGbVfvPUbF439/FkfPPvLX7ntrD0Pn/qz4nmXfujcO97xyZd+5cNv/dzc0ac8
+#B e+rsV97++4+9/m1n/+wF5+Q/Vnnhzx/5widu7z33bS+zzvnC7y++8ZZ3PPz2ubfd98bT3/TBz37mJ69/8OXrTv2Ho0uvfe6f39hz
+#B 18CDr3vgPZ/95m2jl/34jI999vYPHNh10Y3m1COH7z9r8pEf3H//37789LnJP02+6DP/mj3zd9de/4FnPfTdV3xz+J51r/jtOTel
+#B Yv86/I2+N5U3Hi1+562VH7xt6xkTf/OyZ6We+7iPnvGrT7z9C9Nr/vLWN4186Vfrv3Pee6bvety24W99tfIfn6ucdtr3913wgvf8
+#B pKy9PzXxuoml23oeeuD+4auqP4xNqafedV3jwhf8/V+/55tX3PO3//WENy++4b6rP/LmTZVvv+ZTdz+98tJHZv74j8fflhxPppJn
+#B ONv41FMev+Y05SsPXZAZ6R1R1j/O+tApv7zr82/tPeNDz3rSlT23v/a0h7ZuvnfzaWd/aXnvJx5+yr1/V85+8bmNsSdN/GL44RcC
+#B ifhDc7onPyc/Jz8nPyc/Jz8nPyc/Jz8nPyc/Jz8nPyc/Jz8nPyc/Jz8nPyc/Jz8nPyc/Jz8nPyc///M//w/KvC7xAFgCAA==
+#END
