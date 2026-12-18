@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 15
-                  versionName = "8.1"
+                  versionCode = 17
+                  versionName = "8.3"
               }
               signingConfigs {
                   getByName("debug") {
@@ -464,8 +464,9 @@ jobs:
                       i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
                       i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                       i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
-                      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
+                      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2000L)
+                      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1600L)
+                      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L)
                       r.cancel()
                       r.startListening(i)
                   } catch (_: Exception) {
@@ -519,6 +520,7 @@ jobs:
           import android.app.ActivityManager
           import android.app.AlertDialog
           import android.bluetooth.BluetoothAdapter
+          import android.content.ComponentName
           import android.content.Context
           import android.content.Intent
           import android.content.IntentFilter
@@ -1091,8 +1093,9 @@ jobs:
                   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
                   i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                   i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
-                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
+                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2500L)
+                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2200L)
+                  i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
                   try {
                       bipSusturMain(true)
                       r.cancel()
@@ -1196,7 +1199,7 @@ jobs:
                   layout.addView(varsayilanBtn, LinearLayout.LayoutParams(-1, -2))
 
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v8.1)")
+                      .setTitle("Asistan Ayarları (v8.3)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
@@ -1672,22 +1675,30 @@ jobs:
                       return "Telefonun ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} sürümü çalışıyor."
                   }
 
-                  // saat, tarih
-                  if ("saat" in q && !ayarVar && kelimeler.size <= 4) return saatSoyle()
+                  // saat, tarih ("saat uygulamasını aç" / "saati aç" uygulama açmaya düşer)
+                  val uygulamaIstegi = acFiil || kelimeler.any {
+                      it == "açsana" || it == "açabilir" || it == "açalım" || it == "çalıştır" || it == "başlat" || it.startsWith("uygulama")
+                  }
+                  if ("saat" in q && !ayarVar && !uygulamaIstegi && kelimeler.size <= 4) return saatSoyle()
                   if (("tarih" in q || "bugün günlerden" in q || "hangi gün" in q) && !ayarVar) {
                       return "Bugün " + SimpleDateFormat("d MMMM EEEE", tr).format(Date()) + "."
                   }
 
                   // arama, müzik çalma
                   val aramaSonu = son == "ara" || son == "araştır" || son == "arat"
+                  val googleAramaVar = "google'da" in q || "google da" in q || "googleda" in q || "internette" in q || son == "araştır" || son == "arat"
                   if ("youtube" in q && aramaSonu) {
                       val t = temizle(q, "youtube'da", "youtube da", "youtubeda", "youtube'de", "youtube", "araştır", "ara")
                       if (t.isEmpty()) return "Ne arayayım?"
                       git("https://www.youtube.com/results?search_query=" + Uri.encode(t))
                       return sec("Tamam, YouTube'da $t için bakıyorum.", "Hemen YouTube'da $t arıyorum.")
                   }
-                  if ("spotify" in q && (aramaSonu || kelimeler.any { it.startsWith("çal") } || acFiil)) {
-                      val t = temizle(q, "spotify'da", "spotify da", "spotifyda", "spotify", "araştır", "ara", "çal", "aç")
+                  if ("spotify" in q && (aramaSonu || kelimeler.any { it.startsWith("çal") })) {
+                      val t = temizle(
+                          q, "spotify'da", "spotify da", "spotifyda", "spotify'ı", "spotify",
+                          "uygulamasını", "uygulamayı", "uygulama", "araştır", "arat", "ara",
+                          "çalsana", "çalar mısın", "çal", "açsana", "açar mısın", "açabilir misin", "aç", "lütfen", "bana"
+                      )
                       if (t.isNotEmpty()) {
                           try {
                               startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:" + Uri.encode(t))))
@@ -1707,8 +1718,8 @@ jobs:
                       git("https://www.youtube.com/results?search_query=" + Uri.encode(t))
                       return sec("Tamam, $t açıyorum.", "Hemen $t çalıyorum.")
                   }
-                  if ("google" in q || son == "araştır" || "internette" in q) {
-                      val t = temizle(q, "google'da", "google da", "googleda", "google", "internette", "araştır", "ara")
+                  if (googleAramaVar) {
+                      val t = temizle(q, "google'da", "google da", "googleda", "google", "internette", "araştır", "arat", "ara")
                       if (t.isEmpty()) return "Ne arayayım?"
                       git("https://www.google.com/search?q=" + Uri.encode(t))
                       return sec("Tamam, $t diye aratıyorum.", "Hemen bakıyorum, $t aranıyor.")
@@ -1723,7 +1734,7 @@ jobs:
                           }
                       }
                   }
-                  if (q == "ayarları aç" || q == "ayarlar" || q == "ayarlar aç") {
+                  if (q == "ayarları aç" || q == "ayarlar" || q == "ayarlar aç" || ("ayarları" in q && uygulamaIstegi)) {
                       startActivity(Intent(Settings.ACTION_SETTINGS))
                       return "Ayarları açıyorum."
                   }
@@ -1740,8 +1751,15 @@ jobs:
                   if (son == "ara" && kelimeler.size > 1) {
                       return kisiAra(kelimeler.dropLast(1).joinToString(" "))
                   }
-                  if ((son == "aç" || son == "çalıştır" || son == "başlat") && kelimeler.size > 1) {
-                      return uygulamaAc(kelimeler.dropLast(1).joinToString(" "))
+                  val acKomutVar = kelimeler.size > 1 && kelimeler.any {
+                      it == "aç" || it == "açar" || it == "açsana" || it == "açabilir" || it == "açalım" ||
+                          it == "çalıştır" || it == "başlat"
+                  }
+                  if (acKomutVar) {
+                      val temizIsim = acKomutuTemizle(q)
+                      if (temizIsim.length >= 2) {
+                          return uygulamaAc(temizIsim)
+                      }
                   }
 
                   // kısa sohbet
@@ -2802,41 +2820,171 @@ jobs:
                   return "SMS iznim yok, mesajı hazırlayıp mesajlaşma uygulamasını açtım."
               }
 
-              private fun uygulamaAc(isim: String): String {
-                  if ("kamera" in isim) {
+              private fun uygulamaNorm(s: String): String {
+                  return trNorm(s).replace(Regex("[^a-z0-9]"), "")
+              }
+
+              private fun acKomutuTemizle(q: String): String {
+                  val silinecek = setOf(
+                      "aç", "açar", "açsana", "açabilir", "açalım", "çalıştır", "başlat",
+                      "mısın", "misin", "musun", "müsün", "lütfen", "bana", "hemen", "şimdi",
+                      "bi", "bir", "şu", "uygulamasını", "uygulamayı", "uygulaması", "uygulama",
+                      "programını", "programı", "program", "acaba", "bakalım"
+                  )
+                  return q.replace("’", "'")
+                      .split(Regex("\\s+"))
+                      .map { it.trim() }
+                      .filter { it.isNotEmpty() && it !in silinecek }
+                      .joinToString(" ")
+                      .trim()
+              }
+
+              private fun paketBaslat(pm: PackageManager, pkg: String, activityName: String? = null): Boolean {
+                  try {
+                      val intent = pm.getLaunchIntentForPackage(pkg)
+                      if (intent != null) {
+                          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                          startActivity(intent)
+                          return true
+                      }
+                  } catch (_: Exception) {
+                  }
+                  if (activityName != null) {
                       try {
-                          startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+                          val intent = Intent(Intent.ACTION_MAIN).apply {
+                              addCategory(Intent.CATEGORY_LAUNCHER)
+                              component = ComponentName(pkg, activityName)
+                              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                          }
+                          startActivity(intent)
+                          return true
+                      } catch (_: Exception) {
+                      }
+                  }
+                  return false
+              }
+
+              private val uygulamaTakmaAd: List<Triple<List<String>, List<String>, List<String>>> = listOf(
+                  // (söylenen takma adlar, paket adları, etiket eşleşmeleri)
+                  Triple(listOf("whatsapp", "vatsap", "watsap", "whatsap", "wp"), listOf("com.whatsapp", "com.whatsapp.w4b"), listOf("whatsapp")),
+                  Triple(listOf("youtube", "yutub", "yutube", "yt"), listOf("com.google.android.youtube"), listOf("youtube")),
+                  Triple(listOf("youtubemusic", "yutubmuzik", "ytmuzik"), listOf("com.google.android.apps.youtube.music"), listOf("youtubemusic", "ytmusic")),
+                  Triple(listOf("instagram", "instigram", "insta"), listOf("com.instagram.android"), listOf("instagram")),
+                  Triple(listOf("tiktok", "tik tok"), listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill"), listOf("tiktok")),
+                  Triple(listOf("twitter", "tvitir", "x"), listOf("com.twitter.android"), listOf("x", "twitter")),
+                  Triple(listOf("facebook", "feysbuk", "face"), listOf("com.facebook.katana"), listOf("facebook")),
+                  Triple(listOf("telegram", "telgram"), listOf("org.telegram.messenger"), listOf("telegram")),
+                  Triple(listOf("spotify", "spotifay", "spotifi"), listOf("com.spotify.music"), listOf("spotify")),
+                  Triple(listOf("netflix", "netfliks"), listOf("com.netflix.mediaclient"), listOf("netflix")),
+                  Triple(listOf("chrome", "krom", "googlechrome"), listOf("com.android.chrome"), listOf("chrome")),
+                  Triple(listOf("google"), listOf("com.google.android.googlequicksearchbox"), listOf("google")),
+                  Triple(listOf("gmail", "cimail", "cimeyil", "googlemail"), listOf("com.google.android.gm"), listOf("gmail")),
+                  Triple(listOf("haritalar", "harita", "googleharita", "googleharitalar", "maps"), listOf("com.google.android.apps.maps"), listOf("haritalar", "maps")),
+                  Triple(listOf("edevlet", "edevletkapisi"), listOf("tr.gov.turkiye.edevlet.kapisi"), listOf("edevlet")),
+                  Triple(listOf("trendyol"), listOf("trendyol.com"), listOf("trendyol")),
+                  Triple(listOf("hepsiburada"), listOf("com.pozitron.hepsiburada"), listOf("hepsiburada")),
+                  Triple(listOf("getir"), listOf("com.getir"), listOf("getir")),
+                  Triple(listOf("yemeksepeti"), listOf("com.inovel.app.yemeksepeti"), listOf("yemeksepeti")),
+                  Triple(listOf("sahibinden"), listOf("com.sahibinden"), listOf("sahibinden")),
+                  Triple(listOf("chatgpt", "cetgpt"), listOf("com.openai.chatgpt"), listOf("chatgpt")),
+                  Triple(listOf("gemini", "cemini"), listOf("com.google.android.apps.bard"), listOf("gemini")),
+                  Triple(listOf("playstore", "googleplay", "magaza"), listOf("com.android.vending"), listOf("playstore")),
+                  Triple(listOf("keep", "googlekeep", "notlar"), listOf("com.google.android.keep"), listOf("keep", "notlar", "notes")),
+                  Triple(listOf("dosyalar", "dosyayoneticisi", "dosya"), listOf("com.google.android.apps.nbu.files", "com.android.fileexplorer"), listOf("dosya", "files")),
+                  Triple(listOf("saat", "alarm", "sayac", "zamanlayici"), listOf("com.google.android.deskclock", "com.android.deskclock"), listOf("saat", "clock")),
+                  Triple(listOf("ziraat", "ziraatmobil"), listOf("com.ziraat.ziraatmobil"), listOf("ziraat")),
+                  Triple(listOf("garanti", "garantibbva"), listOf("com.garanti.cepsubesi"), listOf("garanti")),
+                  Triple(listOf("iscep", "isbankasi"), listOf("com.pozitron.iscep"), listOf("iscep")),
+                  Triple(listOf("akbank"), listOf("com.akbank.android.apps.akbank_direkt"), listOf("akbank")),
+                  Triple(listOf("enpara"), listOf("com.enpara.mobile.android"), listOf("enpara")),
+                  Triple(listOf("papara"), listOf("com.mobillium.papara"), listOf("papara")),
+                  Triple(listOf("yapikredi"), listOf("com.ykb.android"), listOf("yapikredi")),
+                  Triple(listOf("vakifbank"), listOf("com.vakifbank.mobile"), listOf("vakifbank")),
+                  Triple(listOf("halkbank"), listOf("com.tmobtech.halkbank"), listOf("halkbank"))
+              )
+
+              private fun uygulamaAc(isim: String): String {
+                  val normIsim = uygulamaNorm(isim)
+                  if ("kamera" in normIsim) {
+                      try {
+                          val intent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
+                              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                          }
+                          startActivity(intent)
                           return "Kamera açılıyor."
                       } catch (_: Exception) {
                       }
                   }
-                  for ((anahtarlar, kat) in kategoriler) {
-                      if (anahtarlar.any { it in isim }) {
-                          try {
-                              startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, kat))
-                              return "Tamamdır, $isim açılıyor."
-                          } catch (_: Exception) {
+                  if ("ayarlar" == normIsim || normIsim.startsWith("ayarlar")) {
+                      try {
+                          val intent = Intent(Settings.ACTION_SETTINGS).apply {
+                              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                           }
+                          startActivity(intent)
+                          return "Ayarları açıyorum."
+                      } catch (_: Exception) {
                       }
                   }
                   val pm = packageManager
                   val liste = pm.queryIntentActivities(
                       Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
                   )
-                  for (a in adayIsimler(isim)) {
-                      val aranan = trNorm(a).replace(" ", "")
-                      val r = liste.firstOrNull {
-                          trNorm(it.loadLabel(pm).toString()).replace(" ", "").contains(aranan)
-                      }
-                      if (r != null) {
-                          val i = pm.getLaunchIntentForPackage(r.activityInfo.packageName)
-                          if (i != null) {
-                              startActivity(i)
+
+                  // 1. Önce Türkçe takma ad / doğrudan paket adı eşleşmesi
+                  val normAdaylar = (listOf(isim) + adayIsimler(isim)).map { uygulamaNorm(it) }.filter { it.isNotEmpty() }.distinct()
+                  for ((takmaAdlar, paketler, etiketler) in uygulamaTakmaAd) {
+                      val normTakma = takmaAdlar.map { uygulamaNorm(it) }
+                      if (normAdaylar.any { it in normTakma }) {
+                          for (pkg in paketler) {
+                              if (paketBaslat(pm, pkg)) {
+                                  return sec("Tamamdır, $isim açılıyor.", "$isim hemen geliyor.")
+                              }
+                          }
+                          val r = liste.firstOrNull { item ->
+                              val lbl = uygulamaNorm(item.loadLabel(pm).toString())
+                              etiketler.any { et -> lbl == uygulamaNorm(et) || lbl.contains(uygulamaNorm(et)) }
+                          }
+                          if (r != null && paketBaslat(pm, r.activityInfo.packageName, r.activityInfo.name)) {
                               return sec("Tamamdır, ${r.loadLabel(pm)} açılıyor.", "${r.loadLabel(pm)} hemen geliyor.")
                           }
                       }
                   }
-                  return "$isim uygulamasını telefonda bulamadım."
+
+                  // 2. Sistem kategori intentleri (hesap makinesi, takvim, galeri, harita, mesajlar vb.)
+                  for ((anahtarlar, kat) in kategoriler) {
+                      if (anahtarlar.any { it in isim }) {
+                          try {
+                              val intent = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, kat).apply {
+                                  addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                              }
+                              startActivity(intent)
+                              return "Tamamdır, $isim açılıyor."
+                          } catch (_: Exception) {
+                          }
+                      }
+                  }
+
+                  // 3. Kurulu uygulamalar içinde önce tam eşleşme, sonra içerik eşleşmesi
+                  for (aranan in normAdaylar) {
+                      if (aranan.length < 2) continue
+                      val tam = liste.firstOrNull { uygulamaNorm(it.loadLabel(pm).toString()) == aranan }
+                      if (tam != null && paketBaslat(pm, tam.activityInfo.packageName, tam.activityInfo.name)) {
+                          return sec("Tamamdır, ${tam.loadLabel(pm)} açılıyor.", "${tam.loadLabel(pm)} hemen geliyor.")
+                      }
+                  }
+                  for (aranan in normAdaylar) {
+                      if (aranan.length < 3) continue
+                      val bas = liste.firstOrNull { uygulamaNorm(it.loadLabel(pm).toString()).startsWith(aranan) }
+                      if (bas != null && paketBaslat(pm, bas.activityInfo.packageName, bas.activityInfo.name)) {
+                          return sec("Tamamdır, ${bas.loadLabel(pm)} açılıyor.", "${bas.loadLabel(pm)} hemen geliyor.")
+                      }
+                      val icerik = liste.firstOrNull { uygulamaNorm(it.loadLabel(pm).toString()).contains(aranan) }
+                      if (icerik != null && paketBaslat(pm, icerik.activityInfo.packageName, icerik.activityInfo.name)) {
+                          return sec("Tamamdır, ${icerik.loadLabel(pm)} açılıyor.", "${icerik.loadLabel(pm)} hemen geliyor.")
+                      }
+                  }
+
+                  return "$isim uygulamasını telefonda bulamadım. İstersen tam adını söyle, ekleyeyim."
               }
 
               override fun onDestroy() {
