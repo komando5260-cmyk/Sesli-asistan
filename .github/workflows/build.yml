@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 18
-                  versionName = "8.4"
+                  versionCode = 19
+                  versionName = "8.5"
               }
               signingConfigs {
                   getByName("debug") {
@@ -262,6 +262,8 @@ jobs:
           import android.content.Context
           import android.content.Intent
           import android.content.pm.ServiceInfo
+          import android.media.AudioManager
+          import android.media.AudioRecordingConfiguration
           import android.os.Build
           import android.os.Bundle
           import android.os.Handler
@@ -280,6 +282,8 @@ jobs:
                   const val CH_ID = "hey_android_v81"
                   const val NOTIF_ID = 77
                   const val ACTION_STOP = "com.umit.asistan.ACTION_STOP_WAKE"
+                  const val ACTION_PAUSE = "com.umit.asistan.ACTION_PAUSE_WAKE"
+                  const val ACTION_RESUME = "com.umit.asistan.ACTION_RESUME_WAKE"
                   @Volatile var calisiyor = false
               }
 
@@ -287,14 +291,20 @@ jobs:
               private var recognizer: SpeechRecognizer? = null
               private var tts: TextToSpeech? = null
               private var wakeLock: PowerManager.WakeLock? = null
+              private var audioManager: AudioManager? = null
+              private var recordingCallback: AudioManager.AudioRecordingCallback? = null
               private var aktif = false
+              private var kullaniciDuraklat = false
               private var uyandiriliyor = false
+              private var kendiDinliyor = false
+              private var sonBeklemeMs = 0L
               private val tr = Locale("tr", "TR")
               private val wakeRegex = Regex("\\b(hey\\s*android|ey\\s*android|hey\\s*androyt|hey\\s*endroid|hey\\s*androit|hey\\s*androıt|android|androyt|endroid|androit)\\b")
 
               override fun onCreate() {
                   super.onCreate()
                   tts = TextToSpeech(this, this)
+                  audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                   if (Build.VERSION.SDK_INT >= 26) {
                       val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                       val ch = NotificationChannel(CH_ID, "Hey Android Arka Plan", NotificationManager.IMPORTANCE_LOW)
@@ -304,9 +314,32 @@ jobs:
                   }
                   try {
                       val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SesliAsistan::WakeV81")
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SesliAsistan::WakeV85")
                       wakeLock?.setReferenceCounted(false)
                   } catch (_: Exception) {}
+                  if (Build.VERSION.SDK_INT >= 24) {
+                      try {
+                          val cb = object : AudioManager.AudioRecordingCallback() {
+                              override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>?) {
+                                  if (!aktif || uyandiriliyor || kullaniciDuraklat) return
+                                  val sayi = configs?.size ?: 0
+                                  // Bizim dinleyicimiz açık değilken başka bir uygulama mikrofonu kullanıyorsa bekle
+                                  if (!kendiDinliyor && sayi > 0) {
+                                      mikrofonuSerbestBirak("Mikrofon başka uygulamada — duraklatıldı")
+                                      handler.removeCallbacksAndMessages(null)
+                                      handler.postDelayed({ dinle() }, 2500L)
+                                  } else if (kendiDinliyor && sayi > 1) {
+                                      // İkinci bir uygulama (WhatsApp / klavye sesli yazma) mikrofonu aldı — hemen bırak
+                                      mikrofonuSerbestBirak("Sesli yazma algılandı — mikrofon bırakıldı")
+                                      handler.removeCallbacksAndMessages(null)
+                                      handler.postDelayed({ dinle() }, 3500L)
+                                  }
+                              }
+                          }
+                          recordingCallback = cb
+                          audioManager?.registerAudioRecordingCallback(cb, handler)
+                      } catch (_: Exception) {}
+                  }
               }
 
               override fun onInit(status: Int) {
@@ -317,13 +350,28 @@ jobs:
               }
 
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-                  if (intent?.action == ACTION_STOP) {
-                      getSharedPreferences("asistan", Context.MODE_PRIVATE)
-                          .edit()
-                          .putBoolean("arka_plan_aktif", false)
-                          .apply()
-                      durdurVeKapat()
-                      return START_NOT_STICKY
+                  when (intent?.action) {
+                      ACTION_STOP -> {
+                          getSharedPreferences("asistan", Context.MODE_PRIVATE)
+                              .edit()
+                              .putBoolean("arka_plan_aktif", false)
+                              .apply()
+                          durdurVeKapat()
+                          return START_NOT_STICKY
+                      }
+                      ACTION_PAUSE -> {
+                          kullaniciDuraklat = true
+                          handler.removeCallbacksAndMessages(null)
+                          mikrofonuSerbestBirak("Duraklatıldı (WhatsApp/sesli yazma serbest)")
+                          return START_STICKY
+                      }
+                      ACTION_RESUME -> {
+                          kullaniciDuraklat = false
+                          bildirimGuncelle("Arka planda “Hey Android” bekleniyor...", false)
+                          handler.removeCallbacksAndMessages(null)
+                          handler.postDelayed({ dinle() }, 300L)
+                          return START_STICKY
+                      }
                   }
 
                   val notif = bildirimOlustur("Arka planda “Hey Android” bekleniyor...", false)
@@ -340,11 +388,38 @@ jobs:
 
                   try { wakeLock?.acquire(30 * 60 * 1000L) } catch (_: Exception) {}
                   aktif = true
+                  kullaniciDuraklat = false
                   uyandiriliyor = false
                   calisiyor = true
                   handler.removeCallbacksAndMessages(null)
                   handler.postDelayed({ dinle() }, 350L)
                   return START_STICKY
+              }
+
+              private fun mikrofonuSerbestBirak(durumMesaji: String) {
+                  kendiDinliyor = false
+                  try { recognizer?.cancel() } catch (_: Exception) {}
+                  try { recognizer?.destroy() } catch (_: Exception) {}
+                  recognizer = null
+                  bildirimGuncelle(durumMesaji, false)
+              }
+
+              private fun baskaUygulamaMikrofonKullaniyorMu(): Boolean {
+                  val am = audioManager ?: return false
+                  try {
+                      val mod = am.mode
+                      if (mod == AudioManager.MODE_IN_CALL || mod == AudioManager.MODE_IN_COMMUNICATION || mod == AudioManager.MODE_RINGTONE) {
+                          return true
+                      }
+                  } catch (_: Exception) {}
+                  if (Build.VERSION.SDK_INT >= 24) {
+                      try {
+                          val aktifSayi = am.activeRecordingConfigurations.size
+                          if (!kendiDinliyor && aktifSayi > 0) return true
+                          if (kendiDinliyor && aktifSayi > 1) return true
+                      } catch (_: Exception) {}
+                  }
+                  return false
               }
 
               private fun bildirimGuncelle(metin: String, aciliyor: Boolean = false) {
@@ -365,12 +440,18 @@ jobs:
                   stopIntent.action = ACTION_STOP
                   val stopPi = PendingIntent.getService(this, 1, stopIntent, piFlags)
 
+                  val toggleIntent = Intent(this, WakeWordService::class.java)
+                  toggleIntent.action = if (kullaniciDuraklat) ACTION_RESUME else ACTION_PAUSE
+                  val togglePi = PendingIntent.getService(this, 2, toggleIntent, piFlags)
+                  val toggleLabel = if (kullaniciDuraklat) "Devam Et" else "Duraklat"
+
                   val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH_ID) else @Suppress("DEPRECATION") Notification.Builder(this)
                   b.setContentTitle("Sesli Asistan")
                       .setContentText(metin)
                       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                       .setContentIntent(openPi)
                       .setOngoing(true)
+                      .addAction(android.R.drawable.ic_media_pause, toggleLabel, togglePi)
                       .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Durdur", stopPi)
                   if (fullScreen) {
                       b.setFullScreenIntent(openPi, true)
@@ -379,9 +460,10 @@ jobs:
               }
 
               private fun uyandirTetikle(eslesen: String) {
-                  if (uyandiriliyor || !aktif) return
+                  if (uyandiriliyor || !aktif || kullaniciDuraklat) return
                   uyandiriliyor = true
                   aktif = false
+                  kendiDinliyor = false
                   val kalan = eslesen.lowercase(tr)
                       .replace('’', '\'')
                       .replace(Regex("[,.;!?]+"), " ")
@@ -393,7 +475,6 @@ jobs:
 
                   bildirimGuncelle("Hey Android algılandı!", true)
 
-                  // Arka planda ekran açılmasa bile sesli cevap ver
                   if (kalan.length < 2) {
                       try { tts?.speak("Efendim Ümit?", TextToSpeech.QUEUE_FLUSH, null, "wake") } catch (_: Exception) {}
                   }
@@ -404,12 +485,17 @@ jobs:
                   if (kalan.length >= 2) launch.putExtra("wake_cmd", kalan)
                   try { startActivity(launch) } catch (_: Exception) {}
 
-                  // TTS'in tamamlanması için 1.8sn sonra servisi kapat (MainActivity devralır)
                   handler.postDelayed({ durdurVeKapat() }, 1800L)
               }
 
               private fun dinle() {
-                  if (!aktif || uyandiriliyor) return
+                  if (!aktif || uyandiriliyor || kullaniciDuraklat) return
+                  if (baskaUygulamaMikrofonKullaniyorMu()) {
+                      mikrofonuSerbestBirak("Başka uygulama mikrofonu kullanıyor — bekleniyor")
+                      handler.removeCallbacksAndMessages(null)
+                      handler.postDelayed({ dinle() }, 2500L)
+                      return
+                  }
                   if (!SpeechRecognizer.isRecognitionAvailable(this)) {
                       bildirimGuncelle("Ses tanıma servisi bulunamadı")
                       return
@@ -418,15 +504,19 @@ jobs:
                       val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
                       r.setRecognitionListener(object : RecognitionListener {
                           override fun onReadyForSpeech(params: Bundle?) {
+                              kendiDinliyor = true
+                              sonBeklemeMs = 0L
                               bildirimGuncelle("Dinleniyor: “Hey Android” de...")
                           }
                           override fun onBeginningOfSpeech() {}
                           override fun onRmsChanged(rmsdB: Float) {}
                           override fun onBufferReceived(buffer: ByteArray?) {}
-                          override fun onEndOfSpeech() {}
+                          override fun onEndOfSpeech() {
+                              kendiDinliyor = false
+                          }
                           override fun onEvent(eventType: Int, params: Bundle?) {}
                           override fun onPartialResults(partialResults: Bundle?) {
-                              if (!aktif || uyandiriliyor) return
+                              if (!aktif || uyandiriliyor || kullaniciDuraklat) return
                               val adaylar = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
                               val eslesen = adaylar.firstOrNull { wakeRegex.containsMatchIn(it.lowercase(tr)) }
                               if (eslesen != null) {
@@ -434,28 +524,38 @@ jobs:
                               }
                           }
                           override fun onError(error: Int) {
-                              if (!aktif || uyandiriliyor) return
+                              kendiDinliyor = false
+                              if (!aktif || uyandiriliyor || kullaniciDuraklat) return
                               if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                                   bildirimGuncelle("Mikrofon izni yok")
                                   return
                               }
-                              if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_AUDIO) {
-                                  try { recognizer?.destroy() } catch (_: Exception) {}
-                                  recognizer = null
-                                  handler.postDelayed({ dinle() }, 500L)
+                              // WhatsApp sesli mesaj / klavye sesli yazma mikrofonu aldığında hemen çekil (8 sn bekle)
+                              if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_AUDIO) {
+                                  mikrofonuSerbestBirak("Başka ses uygulaması aktif — 8 sn bekliyor")
+                                  sonBeklemeMs = 8000L
+                                  handler.removeCallbacksAndMessages(null)
+                                  handler.postDelayed({ dinle() }, sonBeklemeMs)
                                   return
                               }
-                              val bekle = if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 300L else 600L
+                              if (error == SpeechRecognizer.ERROR_CLIENT) {
+                                  mikrofonuSerbestBirak("Mikrofon serbest bırakıldı — bekliyor")
+                                  handler.removeCallbacksAndMessages(null)
+                                  handler.postDelayed({ dinle() }, 2500L)
+                                  return
+                              }
+                              val bekle = if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 400L else 800L
                               handler.postDelayed({ dinle() }, bekle)
                           }
                           override fun onResults(results: Bundle?) {
-                              if (!aktif || uyandiriliyor) return
+                              kendiDinliyor = false
+                              if (!aktif || uyandiriliyor || kullaniciDuraklat) return
                               val adaylar = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
                               val eslesen = adaylar.firstOrNull { wakeRegex.containsMatchIn(it.lowercase(tr)) }
                               if (eslesen != null) {
                                   uyandirTetikle(eslesen)
                               } else {
-                                  handler.postDelayed({ dinle() }, 250L)
+                                  handler.postDelayed({ dinle() }, 350L)
                               }
                           }
                       })
@@ -467,21 +567,25 @@ jobs:
                       i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2000L)
                       i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1600L)
                       i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L)
+                      kendiDinliyor = true
                       r.cancel()
                       r.startListening(i)
                   } catch (_: Exception) {
-                      try { recognizer?.destroy() } catch (_: Exception) {}
-                      recognizer = null
-                      handler.postDelayed({ dinle() }, 700L)
+                      mikrofonuSerbestBirak("Mikrofon yeniden bekleniyor...")
+                      handler.postDelayed({ dinle() }, 2500L)
                   }
               }
 
               private fun durdurVeKapat() {
                   aktif = false
                   calisiyor = false
+                  kendiDinliyor = false
                   handler.removeCallbacksAndMessages(null)
                   try { recognizer?.destroy() } catch (_: Exception) {}
                   recognizer = null
+                  if (Build.VERSION.SDK_INT >= 24) {
+                      try { recordingCallback?.let { audioManager?.unregisterAudioRecordingCallback(it) } } catch (_: Exception) {}
+                  }
                   try {
                       if (wakeLock?.isHeld == true) wakeLock?.release()
                   } catch (_: Exception) {}
@@ -499,8 +603,12 @@ jobs:
               override fun onDestroy() {
                   aktif = false
                   calisiyor = false
+                  kendiDinliyor = false
                   handler.removeCallbacksAndMessages(null)
                   try { recognizer?.destroy() } catch (_: Exception) {}
+                  if (Build.VERSION.SDK_INT >= 24) {
+                      try { recordingCallback?.let { audioManager?.unregisterAudioRecordingCallback(it) } } catch (_: Exception) {}
+                  }
                   try { tts?.shutdown() } catch (_: Exception) {}
                   try {
                       if (wakeLock?.isHeld == true) wakeLock?.release()
@@ -1231,7 +1339,7 @@ jobs:
                   layout.addView(varsayilanBtn, LinearLayout.LayoutParams(-1, -2))
 
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v8.4)")
+                      .setTitle("Asistan Ayarları (v8.5)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
