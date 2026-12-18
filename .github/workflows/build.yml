@@ -603,8 +603,8 @@ jobs:
                   if (asistanCagrisi || intent?.getBooleanExtra("from_wake", false) == true) {
                       if (asistanCagrisi) intent?.action = Intent.ACTION_MAIN
                       intent?.removeExtra("from_wake")
-                      val cmd = intent.getStringExtra("wake_cmd")
-                      intent.removeExtra("wake_cmd")
+                      val cmd = intent?.getStringExtra("wake_cmd")
+                      intent?.removeExtra("wake_cmd")
                       uyandirmaModu = false
                       surekli = true
                       surekliBtn.text = "Sürekli dinle: AÇIK"
