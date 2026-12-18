@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 14
-                  versionName = "8.0"
+                  versionCode = 13
+                  versionName = "7.0"
               }
               signingConfigs {
                   getByName("debug") {
@@ -73,6 +73,7 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.BLUETOOTH" />
               <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
               <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
               <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -106,22 +107,10 @@ jobs:
                   android:icon="@mipmap/ic_launcher"
                   android:label="Sesli Asistan"
                   android:theme="@android:style/Theme.Material.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
+                  <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                      <intent-filter>
-                          <action android:name="android.intent.action.ASSIST" />
-                          <category android:name="android.intent.category.DEFAULT" />
-                      </intent-filter>
-                      <intent-filter>
-                          <action android:name="android.intent.action.VOICE_COMMAND" />
-                          <category android:name="android.intent.category.DEFAULT" />
-                      </intent-filter>
-                      <intent-filter>
-                          <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
-                          <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                   </activity>
                   <service
@@ -563,7 +552,8 @@ jobs:
                       Manifest.permission.ANSWER_PHONE_CALLS,
                       Manifest.permission.ACCESS_FINE_LOCATION,
                       Manifest.permission.ACCESS_COARSE_LOCATION
-                  ) + if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
+                  ) + (if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()) +
+                  (if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_CONNECT) else emptyArray())
                   if (gerekli.any { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) {
                       requestPermissions(gerekli, 1)
                   }
@@ -596,15 +586,10 @@ jobs:
               }
 
               private fun wakeIntentKontrol(intent: Intent?) {
-                  val act = intent?.action
-                  val asistanCagrisi = act == Intent.ACTION_ASSIST ||
-                      act == Intent.ACTION_VOICE_COMMAND ||
-                      act == "android.speech.action.VOICE_SEARCH_HANDS_FREE"
-                  if (asistanCagrisi || intent?.getBooleanExtra("from_wake", false) == true) {
-                      if (asistanCagrisi) intent?.action = Intent.ACTION_MAIN
-                      intent?.removeExtra("from_wake")
-                      val cmd = intent?.getStringExtra("wake_cmd")
-                      intent?.removeExtra("wake_cmd")
+                  if (intent?.getBooleanExtra("from_wake", false) == true) {
+                      intent.removeExtra("from_wake")
+                      val cmd = intent.getStringExtra("wake_cmd")
+                      intent.removeExtra("wake_cmd")
                       uyandirmaModu = false
                       surekli = true
                       surekliBtn.text = "Sürekli dinle: AÇIK"
@@ -1005,24 +990,8 @@ jobs:
                   izinSatir.addView(waBtn, LinearLayout.LayoutParams(0, -2, 1f))
                   layout.addView(izinSatir)
 
-                  val varsayilanBtn = Button(this)
-                  varsayilanBtn.text = "Varsayılan Asistan Olarak Seç (Güç Tuşu)"
-                  varsayilanBtn.textSize = 12f
-                  varsayilanBtn.setOnClickListener {
-                      try {
-                          startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
-                      } catch (_: Exception) {
-                          try {
-                              startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-                          } catch (_: Exception) {
-                              startActivity(Intent(Settings.ACTION_SETTINGS))
-                          }
-                      }
-                  }
-                  layout.addView(varsayilanBtn, LinearLayout.LayoutParams(-1, -2))
-
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v8.0)")
+                      .setTitle("Asistan Ayarları (v7.0)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
@@ -1054,6 +1023,8 @@ jobs:
               }
 
               private fun sec(vararg s: String): String = s.random()
+
+              private val sohbetGecmisi = ArrayList<Pair<String, String>>()
 
               private val kategoriler = listOf(
                   Pair(listOf("hesap makinesi"), Intent.CATEGORY_APP_CALCULATOR),
@@ -1540,6 +1511,24 @@ jobs:
                       return sec("Tamam, $t diye aratıyorum.", "Hemen bakıyorum, $t aranıyor.")
                   }
 
+                  if (("şarkı sözü" in q || "sözlerini" in q || "şarkı sözleri" in q) && !ayarVar) {
+                      val t = temizle(q, "şarkı sözlerini", "şarkı sözleri", "şarkı sözü", "sözlerini", "bul", "göster", "aç", "bana", "lütfen")
+                      if (t.isEmpty()) return "Hangi şarkının sözlerini arayayım?"
+                      git("https://www.google.com/search?q=" + Uri.encode(t + " şarkı sözleri"))
+                      return "$t şarkı sözlerini arıyorum."
+                  }
+                  if ("sohbeti sıfırla" in q || "konuşmayı unut" in q || "geçmişi temizle" in q) {
+                      synchronized(sohbetGecmisi) { sohbetGecmisi.clear() }
+                      return "Sohbet geçmişini sildim."
+                  }
+                  if ((q.endsWith(" çevir") || " ingilizceye " in q || " almancaya " in q || " fransızcaya " in q) && !ayarVar) {
+                      val hedef = if ("almanca" in q) "de" else if ("fransız" in q) "fr" else "en"
+                      val t = temizle(q, "ingilizceye", "almancaya", "fransızcaya", "çevirir misin", "çevir", "bunu", "şunu", "lütfen")
+                      if (t.isEmpty()) return "Neyi çevireyim?"
+                      git("https://translate.google.com/?sl=auto&tl=" + hedef + "&text=" + Uri.encode(t) + "&op=translate")
+                      return "Çeviri ekranını açtım."
+                  }
+
                   // ayar ekranları
                   if (ayarVar || acFiil) {
                       for ((anahtarlar, eylem, soz) in ayarTablosu) {
@@ -1628,7 +1617,13 @@ jobs:
                       )
                       body.put("system_instruction", JSONObject().put("parts", JSONArray().put(sysPart)))
                       val userPart = JSONObject().put("text", soru)
-                      body.put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(userPart))))
+                      val icerik = JSONArray()
+                      for ((s, c) in sohbetGecmisi.toList()) {
+                          icerik.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", s))))
+                          icerik.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", c))))
+                      }
+                      icerik.put(JSONObject().put("role", "user").put("parts", JSONArray().put(userPart)))
+                      body.put("contents", icerik)
                       body.put("generationConfig", JSONObject().put("maxOutputTokens", 180).put("temperature", 0.6))
 
                       conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -1670,6 +1665,10 @@ jobs:
                           sonKod = kod
                           if (kod in 200..299) {
                               sonuc = metin
+                              synchronized(sohbetGecmisi) {
+                                  sohbetGecmisi.add(Pair(soru, metin))
+                                  while (sohbetGecmisi.size > 6) sohbetGecmisi.removeAt(0)
+                              }
                               if (m != secili) {
                                   sp().edit().putString("gemini_model", m).apply()
                               }
