@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 13
-                  versionName = "7.0"
+                  versionCode = 15
+                  versionName = "8.1"
               }
               signingConfigs {
                   getByName("debug") {
@@ -73,7 +73,6 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.BLUETOOTH" />
               <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
               <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
               <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -107,10 +106,22 @@ jobs:
                   android:icon="@mipmap/ic_launcher"
                   android:label="Sesli Asistan"
                   android:theme="@android:style/Theme.Material.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.ASSIST" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.VOICE_COMMAND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+                          <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                   </activity>
                   <service
@@ -127,7 +138,8 @@ jobs:
                   </service>
                   <service
                       android:name=".WakeWordService"
-                      android:exported="false" />
+                      android:exported="false"
+                      android:foregroundServiceType="microphone" />
               </application>
           </manifest>
           EOF_2
@@ -249,80 +261,249 @@ jobs:
           import android.app.Service
           import android.content.Context
           import android.content.Intent
+          import android.content.pm.ServiceInfo
           import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
           import android.os.IBinder
+          import android.os.Looper
+          import android.os.PowerManager
+          import android.speech.RecognitionListener
+          import android.speech.RecognizerIntent
+          import android.speech.SpeechRecognizer
+          import android.speech.tts.TextToSpeech
+          import java.util.Locale
 
-          class WakeWordService : Service() {
+          class WakeWordService : Service(), TextToSpeech.OnInitListener {
 
               companion object {
-                  const val CH_ID = "sesli_asistan_hizli_v7"
+                  const val CH_ID = "hey_android_v81"
                   const val NOTIF_ID = 77
                   const val ACTION_STOP = "com.umit.asistan.ACTION_STOP_WAKE"
                   @Volatile var calisiyor = false
               }
 
+              private val handler = Handler(Looper.getMainLooper())
+              private var recognizer: SpeechRecognizer? = null
+              private var tts: TextToSpeech? = null
+              private var wakeLock: PowerManager.WakeLock? = null
+              private var aktif = false
+              private var uyandiriliyor = false
+              private val tr = Locale("tr", "TR")
+              private val wakeRegex = Regex("\\b(hey\\s*android|ey\\s*android|hey\\s*androyt|hey\\s*endroid|hey\\s*androit|hey\\s*androıt|android|androyt|endroid|androit)\\b")
+
               override fun onCreate() {
                   super.onCreate()
+                  tts = TextToSpeech(this, this)
                   if (Build.VERSION.SDK_INT >= 26) {
                       val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                      val ch = NotificationChannel(CH_ID, "Sesli Asistan Hızlı Erişim", NotificationManager.IMPORTANCE_LOW)
+                      val ch = NotificationChannel(CH_ID, "Hey Android Arka Plan", NotificationManager.IMPORTANCE_LOW)
                       ch.setSound(null, null)
                       ch.enableVibration(false)
                       nm.createNotificationChannel(ch)
                   }
+                  try {
+                      val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SesliAsistan::WakeV81")
+                      wakeLock?.setReferenceCounted(false)
+                  } catch (_: Exception) {}
+              }
+
+              override fun onInit(status: Int) {
+                  if (status == TextToSpeech.SUCCESS) {
+                      tts?.language = tr
+                      tts?.setSpeechRate(1.08f)
+                  }
               }
 
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-                  if (intent?.action != ACTION_STOP) {
-                      stopSelf()
-                      return START_NOT_STICKY
-                  }
                   if (intent?.action == ACTION_STOP) {
                       getSharedPreferences("asistan", Context.MODE_PRIVATE)
                           .edit()
                           .putBoolean("arka_plan_aktif", false)
                           .apply()
-                      calisiyor = false
-                      try {
-                          if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
-                          else @Suppress("DEPRECATION") stopForeground(true)
-                      } catch (_: Exception) {}
-                      try {
-                          val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                          nm.cancel(NOTIF_ID)
-                      } catch (_: Exception) {}
-                      stopSelf()
+                      durdurVeKapat()
                       return START_NOT_STICKY
                   }
 
-                  val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
-                  val openIntent = Intent(this, MainActivity::class.java)
-                  openIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                  openIntent.putExtra("from_wake", true)
-                  val openPi = PendingIntent.getActivity(this, 0, openIntent, piFlags)
-                  val stopIntent = Intent(this, WakeWordService::class.java).apply { action = ACTION_STOP }
-                  val stopPi = PendingIntent.getService(this, 1, stopIntent, piFlags)
-
-                  val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH_ID) else @Suppress("DEPRECATION") Notification.Builder(this)
-                  val notif = b.setContentTitle("Sesli Asistan (Sessiz Mod)")
-                      .setContentText("Konuşmak için dokun — arka planda bip sesi yok")
-                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                      .setContentIntent(openPi)
-                      .setOngoing(true)
-                      .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Kapat", stopPi)
-                      .build()
+                  val notif = bildirimOlustur("Arka planda “Hey Android” bekleniyor...", false)
                   try {
-                      startForeground(NOTIF_ID, notif)
-                      calisiyor = true
+                      if (Build.VERSION.SDK_INT >= 34) {
+                          startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                      } else {
+                          startForeground(NOTIF_ID, notif)
+                      }
                   } catch (_: Exception) {
                       stopSelf()
                       return START_NOT_STICKY
                   }
+
+                  try { wakeLock?.acquire(30 * 60 * 1000L) } catch (_: Exception) {}
+                  aktif = true
+                  uyandiriliyor = false
+                  calisiyor = true
+                  handler.removeCallbacksAndMessages(null)
+                  handler.postDelayed({ dinle() }, 350L)
                   return START_STICKY
               }
 
-              override fun onDestroy() {
+              private fun bildirimGuncelle(metin: String, aciliyor: Boolean = false) {
+                  try {
+                      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                      nm.notify(NOTIF_ID, bildirimOlustur(metin, aciliyor))
+                  } catch (_: Exception) {}
+              }
+
+              private fun bildirimOlustur(metin: String, fullScreen: Boolean): Notification {
+                  val openIntent = Intent(this, MainActivity::class.java)
+                  openIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                  if (fullScreen) openIntent.putExtra("from_wake", true)
+                  val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+                  val openPi = PendingIntent.getActivity(this, 0, openIntent, piFlags)
+
+                  val stopIntent = Intent(this, WakeWordService::class.java)
+                  stopIntent.action = ACTION_STOP
+                  val stopPi = PendingIntent.getService(this, 1, stopIntent, piFlags)
+
+                  val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH_ID) else @Suppress("DEPRECATION") Notification.Builder(this)
+                  b.setContentTitle("Sesli Asistan")
+                      .setContentText(metin)
+                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                      .setContentIntent(openPi)
+                      .setOngoing(true)
+                      .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Durdur", stopPi)
+                  if (fullScreen) {
+                      b.setFullScreenIntent(openPi, true)
+                  }
+                  return b.build()
+              }
+
+              private fun uyandirTetikle(eslesen: String) {
+                  if (uyandiriliyor || !aktif) return
+                  uyandiriliyor = true
+                  aktif = false
+                  val kalan = eslesen.lowercase(tr)
+                      .replace('’', '\'')
+                      .replace(Regex("[,.;!?]+"), " ")
+                      .replace(wakeRegex, " ")
+                      .replace(Regex("\\s+"), " ")
+                      .trim()
+                  try { recognizer?.destroy() } catch (_: Exception) {}
+                  recognizer = null
+
+                  bildirimGuncelle("Hey Android algılandı!", true)
+
+                  // Arka planda ekran açılmasa bile sesli cevap ver
+                  if (kalan.length < 2) {
+                      try { tts?.speak("Efendim Ümit?", TextToSpeech.QUEUE_FLUSH, null, "wake") } catch (_: Exception) {}
+                  }
+
+                  val launch = Intent(this, MainActivity::class.java)
+                  launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                  launch.putExtra("from_wake", true)
+                  if (kalan.length >= 2) launch.putExtra("wake_cmd", kalan)
+                  try { startActivity(launch) } catch (_: Exception) {}
+
+                  // TTS'in tamamlanması için 1.8sn sonra servisi kapat (MainActivity devralır)
+                  handler.postDelayed({ durdurVeKapat() }, 1800L)
+              }
+
+              private fun dinle() {
+                  if (!aktif || uyandiriliyor) return
+                  if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                      bildirimGuncelle("Ses tanıma servisi bulunamadı")
+                      return
+                  }
+                  try {
+                      val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
+                      r.setRecognitionListener(object : RecognitionListener {
+                          override fun onReadyForSpeech(params: Bundle?) {
+                              bildirimGuncelle("Dinleniyor: “Hey Android” de...")
+                          }
+                          override fun onBeginningOfSpeech() {}
+                          override fun onRmsChanged(rmsdB: Float) {}
+                          override fun onBufferReceived(buffer: ByteArray?) {}
+                          override fun onEndOfSpeech() {}
+                          override fun onEvent(eventType: Int, params: Bundle?) {}
+                          override fun onPartialResults(partialResults: Bundle?) {
+                              if (!aktif || uyandiriliyor) return
+                              val adaylar = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
+                              val eslesen = adaylar.firstOrNull { wakeRegex.containsMatchIn(it.lowercase(tr)) }
+                              if (eslesen != null) {
+                                  uyandirTetikle(eslesen)
+                              }
+                          }
+                          override fun onError(error: Int) {
+                              if (!aktif || uyandiriliyor) return
+                              if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                                  bildirimGuncelle("Mikrofon izni yok")
+                                  return
+                              }
+                              if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_AUDIO) {
+                                  try { recognizer?.destroy() } catch (_: Exception) {}
+                                  recognizer = null
+                                  handler.postDelayed({ dinle() }, 500L)
+                                  return
+                              }
+                              val bekle = if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 300L else 600L
+                              handler.postDelayed({ dinle() }, bekle)
+                          }
+                          override fun onResults(results: Bundle?) {
+                              if (!aktif || uyandiriliyor) return
+                              val adaylar = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
+                              val eslesen = adaylar.firstOrNull { wakeRegex.containsMatchIn(it.lowercase(tr)) }
+                              if (eslesen != null) {
+                                  uyandirTetikle(eslesen)
+                              } else {
+                                  handler.postDelayed({ dinle() }, 250L)
+                              }
+                          }
+                      })
+                      val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                      i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                      i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+                      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
+                      r.cancel()
+                      r.startListening(i)
+                  } catch (_: Exception) {
+                      try { recognizer?.destroy() } catch (_: Exception) {}
+                      recognizer = null
+                      handler.postDelayed({ dinle() }, 700L)
+                  }
+              }
+
+              private fun durdurVeKapat() {
+                  aktif = false
                   calisiyor = false
+                  handler.removeCallbacksAndMessages(null)
+                  try { recognizer?.destroy() } catch (_: Exception) {}
+                  recognizer = null
+                  try {
+                      if (wakeLock?.isHeld == true) wakeLock?.release()
+                  } catch (_: Exception) {}
+                  try {
+                      if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
+                      else @Suppress("DEPRECATION") stopForeground(true)
+                  } catch (_: Exception) {}
+                  try {
+                      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                      nm.cancel(NOTIF_ID)
+                  } catch (_: Exception) {}
+                  stopSelf()
+              }
+
+              override fun onDestroy() {
+                  aktif = false
+                  calisiyor = false
+                  handler.removeCallbacksAndMessages(null)
+                  try { recognizer?.destroy() } catch (_: Exception) {}
+                  try { tts?.shutdown() } catch (_: Exception) {}
+                  try {
+                      if (wakeLock?.isHeld == true) wakeLock?.release()
+                  } catch (_: Exception) {}
                   super.onDestroy()
               }
 
@@ -438,7 +619,7 @@ jobs:
                       if (surekli || uyandirmaModu) {
                           hepsiniDurdur()
                       } else {
-                          dinle(elle = true)
+                          surekliDegistir(true)
                       }
                   }
                   kok.addView(orb, FrameLayout.LayoutParams(-1, -1))
@@ -541,15 +722,13 @@ jobs:
                   bg.setColor(0x33FFFFFF)
                   bg.setStroke(dp(1), 0x99FF9800.toInt())
                   surekliBtn.background = bg
-                  surekliBtn.setOnClickListener { dinle(elle = true) }
+                  surekliBtn.setOnClickListener { surekliDegistir(!surekli) }
                   val blp = FrameLayout.LayoutParams(-2, dp(52), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
                   blp.bottomMargin = dp(28)
                   kok.addView(surekliBtn, blp)
 
                   setContentView(kok)
                   tts = TextToSpeech(this, this)
-                  sp().edit().putBoolean("arka_plan_aktif", false).putBoolean("surekli_otomatik", false).apply()
-                  try { stopService(Intent(this, WakeWordService::class.java)) } catch (_: Exception) {}
                   val gerekli = arrayOf(
                       Manifest.permission.RECORD_AUDIO,
                       Manifest.permission.READ_CONTACTS,
@@ -558,8 +737,7 @@ jobs:
                       Manifest.permission.ANSWER_PHONE_CALLS,
                       Manifest.permission.ACCESS_FINE_LOCATION,
                       Manifest.permission.ACCESS_COARSE_LOCATION
-                  ) + (if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()) +
-                  (if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_CONNECT) else emptyArray())
+                  ) + if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
                   if (gerekli.any { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) {
                       requestPermissions(gerekli, 1)
                   }
@@ -578,6 +756,13 @@ jobs:
                   } catch (_: Exception) {}
               }
 
+              private fun wakeServisBaslat() {
+                  try {
+                      val i = Intent(this, WakeWordService::class.java)
+                      if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+                  } catch (_: Exception) {}
+              }
+
               override fun onNewIntent(intent: Intent?) {
                   super.onNewIntent(intent)
                   setIntent(intent)
@@ -585,10 +770,15 @@ jobs:
               }
 
               private fun wakeIntentKontrol(intent: Intent?) {
-                  if (intent?.getBooleanExtra("from_wake", false) == true) {
-                      intent.removeExtra("from_wake")
-                      val cmd = intent.getStringExtra("wake_cmd")
-                      intent.removeExtra("wake_cmd")
+                  val act = intent?.action
+                  val asistanCagrisi = act == Intent.ACTION_ASSIST ||
+                      act == Intent.ACTION_VOICE_COMMAND ||
+                      act == "android.speech.action.VOICE_SEARCH_HANDS_FREE"
+                  if (asistanCagrisi || intent?.getBooleanExtra("from_wake", false) == true) {
+                      if (asistanCagrisi) intent?.action = Intent.ACTION_MAIN
+                      intent?.removeExtra("from_wake")
+                      val cmd = intent?.getStringExtra("wake_cmd")
+                      intent?.removeExtra("wake_cmd")
                       uyandirmaModu = false
                       surekli = true
                       surekliBtn.text = "Sürekli dinle: AÇIK"
@@ -615,10 +805,17 @@ jobs:
               override fun onPause() {
                   super.onPause()
                   onde = false
-                  handler.removeCallbacksAndMessages(null)
-                  try { recognizer?.destroy() } catch (_: Exception) {}
-                  recognizer = null
-                  bipSusturMain(false)
+                  val arkaPlanAcik = uyandirmaModu || sp().getBoolean("arka_plan_aktif", false)
+                  if (arkaPlanAcik) {
+                      uyandirmaModu = true
+                      try { recognizer?.destroy() } catch (_: Exception) {}
+                      recognizer = null
+                      bipSusturMain(false)
+                      wakeServisBaslat()
+                  } else {
+                      try { recognizer?.cancel() } catch (_: Exception) {}
+                      bipSusturMain(false)
+                  }
                   orb.durum = OrbView.Durum.BOSTA
               }
 
@@ -668,29 +865,15 @@ jobs:
               private var sesKisildiMain = false
               private var orjMuzikSesMain = -1
 
-              private val susturulanlar = ArrayList<Int>()
-
               private fun bipSusturMain(sustur: Boolean) {
                   if (!sp().getBoolean("sessiz_bip", true)) return
                   try {
                       val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      // Sistem sesini değiştirmeden güvenli sessiz mod (müzik/medya bozulmaz)
                       if (sustur && !sesKisildiMain) {
                           sesKisildiMain = true
-                          susturulanlar.clear()
-                          for (st in intArrayOf(AudioManager.STREAM_SYSTEM, AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_RING)) {
-                              try {
-                                  if (!am.isStreamMute(st)) {
-                                      am.adjustStreamVolume(st, AudioManager.ADJUST_MUTE, 0)
-                                      susturulanlar.add(st)
-                                  }
-                              } catch (_: Exception) {}
-                          }
                       } else if (!sustur && sesKisildiMain) {
                           sesKisildiMain = false
-                          for (st in susturulanlar) {
-                              try { am.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0) } catch (_: Exception) {}
-                          }
-                          susturulanlar.clear()
                       }
                   } catch (_: Exception) {}
               }
@@ -780,10 +963,7 @@ jobs:
                   }
               }
 
-              private fun dinle(elle: Boolean = false) {
-                  if (!elle) return
-                  surekli = false
-                  uyandirmaModu = false
+              private fun dinle() {
                   if (!onde) return
                   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                       requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
@@ -820,7 +1000,6 @@ jobs:
                       }
                       override fun onEvent(t: Int, p: Bundle?) {}
                       override fun onError(e: Int) {
-                          bipSusturMain(false)
                           orb.durum = OrbView.Durum.BOSTA
                           if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                               surekliDegistir(false)
@@ -917,13 +1096,7 @@ jobs:
                   try {
                       bipSusturMain(true)
                       r.cancel()
-                      handler.postDelayed({
-                          try {
-                              if (recognizer === r && onde) r.startListening(i)
-                          } catch (_: Exception) {
-                              bipSusturMain(false)
-                          }
-                      }, 350L)
+                      r.startListening(i)
                   } catch (_: Exception) {
                       try { r.destroy() } catch (_: Exception) {}
                       recognizer = null
@@ -949,7 +1122,7 @@ jobs:
                   }
 
                   val swBip = ekleSwitch("Dinleme bip sesini sustur (dirit sesi yok)", "sessiz_bip", true)
-                  val swArka = ekleSwitch("Arka planda sessiz hızlı erişim bildirimi", "arka_plan_aktif", false)
+                  val swArka = ekleSwitch("Arka planda “Hey Android” dinle", "arka_plan_aktif", false)
                   val swSurekli = ekleSwitch("Açılışta sürekli dinlemeyi başlat", "surekli_otomatik", false)
                   val swDirekt = ekleSwitch("Mesajları sormadan direkt gönder", "direkt_mesaj", true)
                   val swTts = ekleSwitch("Cevapları sesli oku (TTS)", "sesli_yanit", true)
@@ -1006,8 +1179,24 @@ jobs:
                   izinSatir.addView(waBtn, LinearLayout.LayoutParams(0, -2, 1f))
                   layout.addView(izinSatir)
 
+                  val varsayilanBtn = Button(this)
+                  varsayilanBtn.text = "Varsayılan Asistan Olarak Seç (Güç Tuşu)"
+                  varsayilanBtn.textSize = 12f
+                  varsayilanBtn.setOnClickListener {
+                      try {
+                          startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+                      } catch (_: Exception) {
+                          try {
+                              startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                          } catch (_: Exception) {
+                              startActivity(Intent(Settings.ACTION_SETTINGS))
+                          }
+                      }
+                  }
+                  layout.addView(varsayilanBtn, LinearLayout.LayoutParams(-1, -2))
+
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v7.0)")
+                      .setTitle("Asistan Ayarları (v8.1)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
@@ -1039,8 +1228,6 @@ jobs:
               }
 
               private fun sec(vararg s: String): String = s.random()
-
-              private val sohbetGecmisi = ArrayList<Pair<String, String>>()
 
               private val kategoriler = listOf(
                   Pair(listOf("hesap makinesi"), Intent.CATEGORY_APP_CALCULATOR),
@@ -1527,24 +1714,6 @@ jobs:
                       return sec("Tamam, $t diye aratıyorum.", "Hemen bakıyorum, $t aranıyor.")
                   }
 
-                  if (("şarkı sözü" in q || "sözlerini" in q || "şarkı sözleri" in q) && !ayarVar) {
-                      val t = temizle(q, "şarkı sözlerini", "şarkı sözleri", "şarkı sözü", "sözlerini", "bul", "göster", "aç", "bana", "lütfen")
-                      if (t.isEmpty()) return "Hangi şarkının sözlerini arayayım?"
-                      git("https://www.google.com/search?q=" + Uri.encode(t + " şarkı sözleri"))
-                      return "$t şarkı sözlerini arıyorum."
-                  }
-                  if ("sohbeti sıfırla" in q || "konuşmayı unut" in q || "geçmişi temizle" in q) {
-                      synchronized(sohbetGecmisi) { sohbetGecmisi.clear() }
-                      return "Sohbet geçmişini sildim."
-                  }
-                  if ((q.endsWith(" çevir") || " ingilizceye " in q || " almancaya " in q || " fransızcaya " in q) && !ayarVar) {
-                      val hedef = if ("almanca" in q) "de" else if ("fransız" in q) "fr" else "en"
-                      val t = temizle(q, "ingilizceye", "almancaya", "fransızcaya", "çevirir misin", "çevir", "bunu", "şunu", "lütfen")
-                      if (t.isEmpty()) return "Neyi çevireyim?"
-                      git("https://translate.google.com/?sl=auto&tl=" + hedef + "&text=" + Uri.encode(t) + "&op=translate")
-                      return "Çeviri ekranını açtım."
-                  }
-
                   // ayar ekranları
                   if (ayarVar || acFiil) {
                       for ((anahtarlar, eylem, soz) in ayarTablosu) {
@@ -1633,13 +1802,7 @@ jobs:
                       )
                       body.put("system_instruction", JSONObject().put("parts", JSONArray().put(sysPart)))
                       val userPart = JSONObject().put("text", soru)
-                      val icerik = JSONArray()
-                      for ((s, c) in sohbetGecmisi.toList()) {
-                          icerik.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", s))))
-                          icerik.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", c))))
-                      }
-                      icerik.put(JSONObject().put("role", "user").put("parts", JSONArray().put(userPart)))
-                      body.put("contents", icerik)
+                      body.put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(userPart))))
                       body.put("generationConfig", JSONObject().put("maxOutputTokens", 180).put("temperature", 0.6))
 
                       conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -1681,10 +1844,6 @@ jobs:
                           sonKod = kod
                           if (kod in 200..299) {
                               sonuc = metin
-                              synchronized(sohbetGecmisi) {
-                                  sohbetGecmisi.add(Pair(soru, metin))
-                                  while (sohbetGecmisi.size > 6) sohbetGecmisi.removeAt(0)
-                              }
                               if (m != secili) {
                                   sp().edit().putString("gemini_model", m).apply()
                               }
