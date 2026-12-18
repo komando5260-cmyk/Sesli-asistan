@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 21
-                  versionName = "8.7"
+                  versionCode = 22
+                  versionName = "8.8"
               }
               signingConfigs {
                   getByName("debug") {
@@ -757,6 +757,9 @@ jobs:
           import android.view.Gravity
           import android.view.KeyEvent
           import android.view.WindowManager
+          import android.webkit.JavascriptInterface
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
           import android.widget.Button
           import android.widget.EditText
           import android.widget.FrameLayout
@@ -1361,6 +1364,33 @@ jobs:
                   isInput.setText(prefs.getString("is_adresi", ""))
                   layout.addView(isInput)
 
+                  val haritaSatir = LinearLayout(this)
+                  haritaSatir.orientation = LinearLayout.HORIZONTAL
+                  haritaSatir.setPadding(0, dp(6), 0, 0)
+
+                  val evHaritaBtn = Button(this)
+                  evHaritaBtn.text = "Haritadan Ev Seç"
+                  evHaritaBtn.textSize = 12f
+                  evHaritaBtn.setOnClickListener {
+                      haritaSeciciAc("ev_adresi", "Ev Konumunu Seç") { koord ->
+                          evInput.setText(koord)
+                          status.text = "Ev konumu haritadan kaydedildi"
+                      }
+                  }
+                  haritaSatir.addView(evHaritaBtn, LinearLayout.LayoutParams(0, -2, 1f))
+
+                  val isHaritaBtn = Button(this)
+                  isHaritaBtn.text = "Haritadan İş Seç"
+                  isHaritaBtn.textSize = 12f
+                  isHaritaBtn.setOnClickListener {
+                      haritaSeciciAc("is_adresi", "İş Konumunu Seç") { koord ->
+                          isInput.setText(koord)
+                          status.text = "İş konumu haritadan kaydedildi"
+                      }
+                  }
+                  haritaSatir.addView(isHaritaBtn, LinearLayout.LayoutParams(0, -2, 1f))
+                  layout.addView(haritaSatir)
+
                   val evKonumBtn = Button(this)
                   evKonumBtn.text = "Şu Anki Konumumu Ev Yap"
                   evKonumBtn.textSize = 12f
@@ -1428,7 +1458,7 @@ jobs:
                   layout.addView(varsayilanBtn, LinearLayout.LayoutParams(-1, -2))
 
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v8.7)")
+                      .setTitle("Asistan Ayarları (v8.8)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
@@ -2701,6 +2731,103 @@ jobs:
                       }
                   }
                   return l
+              }
+
+              private fun koordinatAyir(metin: String): Pair<Double, Double>? {
+                  val m = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").find(metin) ?: return null
+                  val lat = m.groupValues[1].toDoubleOrNull() ?: return null
+                  val lng = m.groupValues[2].toDoubleOrNull() ?: return null
+                  return if (lat in -90.0..90.0 && lng in -180.0..180.0) Pair(lat, lng) else null
+              }
+
+              private fun haritaSeciciAc(prefKey: String, baslik: String, onSecildi: (String) -> Unit) {
+                  val kayitli = sp().getString(prefKey, "").orEmpty()
+                  val gps = sonKonum()
+                  val baslangic = koordinatAyir(kayitli)
+                      ?: if (gps != null) Pair(gps.latitude, gps.longitude) else Pair(41.0082, 28.9784)
+
+                  var secilenLat = baslangic.first
+                  var secilenLng = baslangic.second
+
+                  val kap = LinearLayout(this)
+                  kap.orientation = LinearLayout.VERTICAL
+                  kap.setPadding(dp(8), dp(8), dp(8), dp(4))
+
+                  val bilgi = TextView(this)
+                  bilgi.text = "Haritaya dokun veya pini sürükle\nSeçilen: %.5f, %.5f".format(Locale.US, secilenLat, secilenLng)
+                  bilgi.setTextColor(Color.parseColor("#CBD5E1"))
+                  bilgi.textSize = 12f
+                  bilgi.setPadding(dp(6), dp(4), dp(6), dp(8))
+
+                  val webView = WebView(this)
+                  webView.settings.javaScriptEnabled = true
+                  webView.settings.domStorageEnabled = true
+                  webView.webViewClient = WebViewClient()
+                  webView.addJavascriptInterface(object {
+                      @JavascriptInterface
+                      fun setLocation(lat: Double, lng: Double) {
+                          runOnUiThread {
+                              secilenLat = lat
+                              secilenLng = lng
+                              bilgi.text = "Seçilen: %.5f, %.5f".format(Locale.US, lat, lng)
+                          }
+                      }
+                  }, "AndroidMap")
+
+                  val html = """<!DOCTYPE html>
+          <html>
+          <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+          <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+          <style>
+            html, body, #map { height: 100%; width: 100%; margin: 0; padding: 0; background: #0f172a; }
+          </style>
+          </head>
+          <body>
+          <div id="map"></div>
+          <script>
+            var lat = $secilenLat;
+            var lng = $secilenLng;
+            var map = L.map('map').setView([lat, lng], 16);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+              maxZoom: 19,
+              attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+            var marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+            function bildir(p) {
+              if (window.AndroidMap && window.AndroidMap.setLocation) {
+                window.AndroidMap.setLocation(p.lat, p.lng);
+              }
+            }
+            marker.on('dragend', function() { bildir(marker.getLatLng()); });
+            map.on('click', function(e) {
+              marker.setLatLng(e.latlng);
+              bildir(e.latlng);
+            });
+          </script>
+          </body>
+          </html>"""
+
+                  webView.loadDataWithBaseURL("https://unpkg.com", html, "text/html", "utf-8", null)
+                  kap.addView(bilgi)
+                  kap.addView(webView, LinearLayout.LayoutParams(-1, dp(380)))
+
+                  val dialog = AlertDialog.Builder(this)
+                      .setTitle(baslik)
+                      .setView(kap)
+                      .setPositiveButton("Bu Konumu Kaydet") { _, _ ->
+                          val koord = "%.6f,%.6f".format(Locale.US, secilenLat, secilenLng)
+                          sp().edit().putString(prefKey, koord).apply()
+                          onSecildi(koord)
+                          konus(if (prefKey == "ev_adresi") "Ev konumun haritadan kaydedildi." else "İş konumun haritadan kaydedildi.")
+                      }
+                      .setNegativeButton("İptal", null)
+                      .create()
+                  dialog.setOnDismissListener {
+                      try { webView.destroy() } catch (_: Exception) {}
+                  }
+                  dialog.show()
               }
 
               private fun navigasyonAc(hedef: String, etiket: String): String {
