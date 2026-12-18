@@ -273,6 +273,10 @@ jobs:
               }
 
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  if (intent?.action != ACTION_STOP) {
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
                   if (intent?.action == ACTION_STOP) {
                       getSharedPreferences("asistan", Context.MODE_PRIVATE)
                           .edit()
@@ -545,6 +549,7 @@ jobs:
                   setContentView(kok)
                   tts = TextToSpeech(this, this)
                   sp().edit().putBoolean("arka_plan_aktif", false).putBoolean("surekli_otomatik", false).apply()
+                  try { stopService(Intent(this, WakeWordService::class.java)) } catch (_: Exception) {}
                   val gerekli = arrayOf(
                       Manifest.permission.RECORD_AUDIO,
                       Manifest.permission.READ_CONTACTS,
@@ -663,15 +668,29 @@ jobs:
               private var sesKisildiMain = false
               private var orjMuzikSesMain = -1
 
+              private val susturulanlar = ArrayList<Int>()
+
               private fun bipSusturMain(sustur: Boolean) {
                   if (!sp().getBoolean("sessiz_bip", true)) return
                   try {
                       val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                      // Sistem sesini değiştirmeden güvenli sessiz mod (müzik/medya bozulmaz)
                       if (sustur && !sesKisildiMain) {
                           sesKisildiMain = true
+                          susturulanlar.clear()
+                          for (st in intArrayOf(AudioManager.STREAM_SYSTEM, AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_RING)) {
+                              try {
+                                  if (!am.isStreamMute(st)) {
+                                      am.adjustStreamVolume(st, AudioManager.ADJUST_MUTE, 0)
+                                      susturulanlar.add(st)
+                                  }
+                              } catch (_: Exception) {}
+                          }
                       } else if (!sustur && sesKisildiMain) {
                           sesKisildiMain = false
+                          for (st in susturulanlar) {
+                              try { am.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0) } catch (_: Exception) {}
+                          }
+                          susturulanlar.clear()
                       }
                   } catch (_: Exception) {}
               }
@@ -801,6 +820,7 @@ jobs:
                       }
                       override fun onEvent(t: Int, p: Bundle?) {}
                       override fun onError(e: Int) {
+                          bipSusturMain(false)
                           orb.durum = OrbView.Durum.BOSTA
                           if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                               surekliDegistir(false)
@@ -897,7 +917,13 @@ jobs:
                   try {
                       bipSusturMain(true)
                       r.cancel()
-                      r.startListening(i)
+                      handler.postDelayed({
+                          try {
+                              if (recognizer === r && onde) r.startListening(i)
+                          } catch (_: Exception) {
+                              bipSusturMain(false)
+                          }
+                      }, 350L)
                   } catch (_: Exception) {
                       try { r.destroy() } catch (_: Exception) {}
                       recognizer = null
