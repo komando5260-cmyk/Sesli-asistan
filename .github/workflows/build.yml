@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 17
-                  versionName = "8.3"
+                  versionCode = 18
+                  versionName = "8.4"
               }
               signingConfigs {
                   getByName("debug") {
@@ -1148,6 +1148,38 @@ jobs:
                   modelInput.setText(prefs.getString("gemini_model", "gemini-3.5-flash-lite"))
                   layout.addView(modelInput)
 
+                  val adresBaslik = TextView(this)
+                  adresBaslik.text = "\nKayıtlı Adresler (Navigasyon)"
+                  adresBaslik.setTextColor(Color.parseColor("#CBD5E1"))
+                  adresBaslik.textSize = 13f
+                  layout.addView(adresBaslik)
+
+                  val evInput = EditText(this)
+                  evInput.hint = "Ev adresi veya enlem,boylam"
+                  evInput.setText(prefs.getString("ev_adresi", ""))
+                  layout.addView(evInput)
+
+                  val isInput = EditText(this)
+                  isInput.hint = "İş adresi veya enlem,boylam"
+                  isInput.setText(prefs.getString("is_adresi", ""))
+                  layout.addView(isInput)
+
+                  val evKonumBtn = Button(this)
+                  evKonumBtn.text = "Şu Anki Konumumu Ev Yap"
+                  evKonumBtn.textSize = 12f
+                  evKonumBtn.setOnClickListener {
+                      val k = sonKonum()
+                      if (k != null) {
+                          val koord = "${k.latitude},${k.longitude}"
+                          evInput.setText(koord)
+                          prefs.edit().putString("ev_adresi", koord).apply()
+                          status.text = "Ev konumu kaydedildi"
+                      } else {
+                          status.text = "Konum alınamadı (GPS iznini kontrol et)"
+                      }
+                  }
+                  layout.addView(evKonumBtn, LinearLayout.LayoutParams(-1, -2))
+
                   // Hızlı izin butonları
                   val izinSatir = LinearLayout(this)
                   izinSatir.orientation = LinearLayout.HORIZONTAL
@@ -1199,7 +1231,7 @@ jobs:
                   layout.addView(varsayilanBtn, LinearLayout.LayoutParams(-1, -2))
 
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v8.3)")
+                      .setTitle("Asistan Ayarları (v8.4)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
@@ -1212,6 +1244,8 @@ jobs:
                               .putBoolean("sesli_yanit", swTts.isChecked)
                               .putString("gemini_key", k)
                               .putString("gemini_model", m)
+                              .putString("ev_adresi", evInput.text.toString().trim())
+                              .putString("is_adresi", isInput.text.toString().trim())
                               .apply()
                           uyandirmaModu = swArka.isChecked
                           if (!swBip.isChecked) bipSusturMain(false)
@@ -1607,20 +1641,78 @@ jobs:
                       return "Video kaydını açtım."
                   }
 
+                  // kayıtlı ev / iş adresi kaydetme
+                  if (("ev adres" in q || "evim" in q || "ev konum" in q) && ("kaydet" in q || "yap" in q)) {
+                      if ("şu anki" in q || "bulunduğum" in q || "burayı" in q || "mevcut" in q) {
+                          val k = sonKonum() ?: return "Konumunu alamadım. Konum izninin ve GPS'in açık olduğundan emin ol."
+                          val koord = "${k.latitude},${k.longitude}"
+                          prefs.edit().putString("ev_adresi", koord).apply()
+                          return "Bulunduğun yeri ev adresin olarak kaydettim. Artık 'evime götür' dediğinde doğrudan buraya yönlendireceğim."
+                      }
+                      val adr = q.replace(Regex(".*?(ev adresimi|ev adresini|ev adresi|ev konumumu|ev konumunu|evimi|evim)"), "")
+                          .replace(Regex("(olarak)?\\s*(kaydet|yap).*$"), "")
+                          .trim()
+                      if (adr.length >= 4) {
+                          prefs.edit().putString("ev_adresi", adr).apply()
+                          return "Ev adresini $adr olarak kaydettim."
+                      }
+                  }
+                  if (("iş adres" in q || "işyer" in q || "ofis adres" in q || "iş konum" in q) && ("kaydet" in q || "yap" in q)) {
+                      if ("şu anki" in q || "bulunduğum" in q || "burayı" in q || "mevcut" in q) {
+                          val k = sonKonum() ?: return "Konumunu alamadım. Konum izninin ve GPS'in açık olduğundan emin ol."
+                          val koord = "${k.latitude},${k.longitude}"
+                          prefs.edit().putString("is_adresi", koord).apply()
+                          return "Bulunduğun yeri iş adresin olarak kaydettim."
+                      }
+                      val adr = q.replace(Regex(".*?(iş adresimi|iş adresini|iş adresi|iş konumumu|iş konumunu|ofis adresimi|ofis adresini)"), "")
+                          .replace(Regex("(olarak)?\\s*(kaydet|yap).*$"), "")
+                          .trim()
+                      if (adr.length >= 4) {
+                          prefs.edit().putString("is_adresi", adr).apply()
+                          return "İş adresini $adr olarak kaydettim."
+                      }
+                  }
+
                   // konum, navigasyon
-                  if ("neredeyim" in q || "konumum" in q || "konumumu göster" in q) return konumum()
-                  if ("yol tarif" in q || "navigasyon" in q || kelimeler.any { it.startsWith("götür") } || (son == "git" && kelimeler.size > 1)) {
+                  val navIstegi = "yol tarif" in q || "navigasyon" in q ||
+                      kelimeler.any { it.startsWith("götür") || it == "yönlendir" } ||
+                      (son == "git" && kelimeler.size > 1)
+                  if (!navIstegi && ("neredeyim" in q || "konumum" in q || "konumumu göster" in q)) return konumum()
+                  if (navIstegi) {
+                      val evIstegi = kelimeler.any { it in listOf("eve", "evime", "ev", "konumuma", "evimin", "evimize") } ||
+                          "ev adres" in q || "benim ev" in q || "kendi konum" in q || "kayıtlı konum" in q
+                      val isIstegi = kelimeler.any { it in listOf("işe", "işime", "işyerine", "işyerime", "ofise", "ofisime") } ||
+                          "iş adres" in q
+                      if (evIstegi) {
+                          val evAdr = prefs.getString("ev_adresi", "").orEmpty().trim()
+                          if (evAdr.isEmpty()) {
+                              return "Ev adresin asistanın içinde henüz kayıtlı değil; Google Haritalar'daki kayıtlı evini güvenlik nedeniyle okuyamıyorum. Sağ üstteki ayarlardan Ev Adresi girebilir ya da 'bulunduğum yeri evim olarak kaydet' diyebilirsin."
+                          }
+                          return navigasyonAc(evAdr, "evine")
+                      }
+                      if (isIstegi) {
+                          val isAdr = prefs.getString("is_adresi", "").orEmpty().trim()
+                          if (isAdr.isEmpty()) {
+                              return "İş adresin asistanın içinde henüz kayıtlı değil. Sağ üstteki ayarlardan İş Adresi girebilir ya da 'bulunduğum yeri iş adresim olarak kaydet' diyebilirsin."
+                          }
+                          return navigasyonAc(isAdr, "işine")
+                      }
+                      val silNav = setOf(
+                          "haritaları", "haritayı", "harita", "haritalar", "google", "maps",
+                          "aç", "açar", "açsana", "açabilir", "açalım",
+                          "yol", "tarif", "tarifi", "tarifini", "et", "ver",
+                          "navigasyon", "navigasyonu", "başlat", "yönlendir",
+                          "götür", "götürür", "götürsün", "götürebilir",
+                          "mısın", "misin", "musun", "müsün",
+                          "git", "bana", "beni", "bizi", "lütfen", "hemen", "şimdi", "bi", "bir", "doğru", "için"
+                      )
                       val yer = kelimeler
-                          .filter { it !in listOf("yol", "tarif", "tarifi", "et", "navigasyon", "başlat", "götür", "git", "bana", "beni", "lütfen") }
+                          .filter { it !in silNav }
                           .map { it.substringBefore("'") }
                           .joinToString(" ")
+                          .trim()
                       if (yer.isEmpty()) return "Nereye gidelim?"
-                      try {
-                          startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(yer))))
-                      } catch (_: Exception) {
-                          startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(yer))))
-                      }
-                      return "Tamam, $yer için yol tarifini açıyorum."
+                      return navigasyonAc(yer, "$yer için")
                   }
                   if ("yakınımda" in q || "yakınımdaki" in q || "yakında" in q || "en yakın" in q) {
                       val yer = temizle(q, "yakınımdaki", "yakınımda", "yakında", "en yakın", "nerede", "bul", "var mı", "göster")
@@ -2412,6 +2504,27 @@ jobs:
                       }
                   }
                   return l
+              }
+
+              private fun navigasyonAc(hedef: String, etiket: String): String {
+                  try {
+                      val i = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(hedef))).apply {
+                          setPackage("com.google.android.apps.maps")
+                          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                      }
+                      startActivity(i)
+                      return "Tamam, $etiket yol tarifini Google Haritalar'da açıyorum."
+                  } catch (_: Exception) {
+                      try {
+                          val i = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(hedef))).apply {
+                              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                          }
+                          startActivity(i)
+                          return "Tamam, $etiket haritada açıyorum."
+                      } catch (_: Exception) {
+                          return "Google Haritalar açılamadı."
+                      }
+                  }
               }
 
               private fun konumum(): String {
