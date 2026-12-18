@@ -40,8 +40,8 @@ jobs:
                   applicationId = "com.umit.asistan"
                   minSdk = 24
                   targetSdk = 28
-                  versionCode = 19
-                  versionName = "8.5"
+                  versionCode = 20
+                  versionName = "8.6"
               }
               signingConfigs {
                   getByName("debug") {
@@ -274,6 +274,7 @@ jobs:
           import android.speech.RecognizerIntent
           import android.speech.SpeechRecognizer
           import android.speech.tts.TextToSpeech
+          import android.view.KeyEvent
           import java.util.Locale
 
           class WakeWordService : Service(), TextToSpeech.OnInitListener {
@@ -459,17 +460,64 @@ jobs:
                   return b.build()
               }
 
+              private fun medyaTusuGonder(kod: Int): Boolean {
+                  val am = audioManager ?: return false
+                  return try {
+                      am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, kod))
+                      am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, kod))
+                      true
+                  } catch (_: Exception) {
+                      false
+                  }
+              }
+
+              private fun arkaPlanMedyaKomutu(kalan: String): String? {
+                  if (kalan.isEmpty()) return null
+                  val t = kalan.lowercase(tr)
+                  val medyaKelime = listOf("müzik", "müziğ", "şarkı", "parça", "türkü", "parça").any { it in t }
+                  val kod = when {
+                      ("sonraki" in t || "sıradaki" in t || "bunu geç" in t) ||
+                          (medyaKelime && (t.contains("geç") || "ileri" in t)) -> KeyEvent.KEYCODE_MEDIA_NEXT
+                      ("önceki" in t || "başa sar" in t) ||
+                          (medyaKelime && "geri" in t) -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                      medyaKelime && ("durdur" in t || "duraklat" in t || "kapat" in t || "kapa" in t || "sus" in t) -> KeyEvent.KEYCODE_MEDIA_PAUSE
+                      (medyaKelime && ("devam" in t || "oynat" in t || "başlat" in t)) ||
+                          t == "devam et" || t == "oynat" -> KeyEvent.KEYCODE_MEDIA_PLAY
+                      else -> -1
+                  }
+                  if (kod == -1) return null
+                  if (!medyaTusuGonder(kod)) return null
+                  return when (kod) {
+                      KeyEvent.KEYCODE_MEDIA_NEXT -> "Sonraki şarkıya geçildi"
+                      KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "Önceki şarkıya dönüldü"
+                      KeyEvent.KEYCODE_MEDIA_PAUSE -> "Müzik duraklatıldı"
+                      else -> "Müzik devam ediyor"
+                  }
+              }
+
               private fun uyandirTetikle(eslesen: String) {
                   if (uyandiriliyor || !aktif || kullaniciDuraklat) return
-                  uyandiriliyor = true
-                  aktif = false
-                  kendiDinliyor = false
                   val kalan = eslesen.lowercase(tr)
                       .replace('’', '\'')
                       .replace(Regex("[,.;!?]+"), " ")
                       .replace(wakeRegex, " ")
                       .replace(Regex("\\s+"), " ")
                       .trim()
+
+                  // Müzik kontrol komutlarını ekranı hiç açmadan arka planda çalıştır
+                  val medyaSonuc = arkaPlanMedyaKomutu(kalan)
+                  if (medyaSonuc != null) {
+                      kendiDinliyor = false
+                      try { recognizer?.cancel() } catch (_: Exception) {}
+                      bildirimGuncelle(medyaSonuc, false)
+                      handler.removeCallbacksAndMessages(null)
+                      handler.postDelayed({ dinle() }, 700L)
+                      return
+                  }
+
+                  uyandiriliyor = true
+                  aktif = false
+                  kendiDinliyor = false
                   try { recognizer?.destroy() } catch (_: Exception) {}
                   recognizer = null
 
@@ -1339,7 +1387,7 @@ jobs:
                   layout.addView(varsayilanBtn, LinearLayout.LayoutParams(-1, -2))
 
                   AlertDialog.Builder(this)
-                      .setTitle("Asistan Ayarları (v8.5)")
+                      .setTitle("Asistan Ayarları (v8.6)")
                       .setView(scroll)
                       .setPositiveButton("Kaydet") { _, _ ->
                           val k = keyInput.text.toString().trim()
