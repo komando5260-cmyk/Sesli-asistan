@@ -1646,14 +1646,14 @@ jobs:
                       if ("şu anki" in q || "bulunduğum" in q || "burayı" in q || "mevcut" in q) {
                           val k = sonKonum() ?: return "Konumunu alamadım. Konum izninin ve GPS'in açık olduğundan emin ol."
                           val koord = "${k.latitude},${k.longitude}"
-                          prefs.edit().putString("ev_adresi", koord).apply()
+                          sp().edit().putString("ev_adresi", koord).apply()
                           return "Bulunduğun yeri ev adresin olarak kaydettim. Artık 'evime götür' dediğinde doğrudan buraya yönlendireceğim."
                       }
                       val adr = q.replace(Regex(".*?(ev adresimi|ev adresini|ev adresi|ev konumumu|ev konumunu|evimi|evim)"), "")
                           .replace(Regex("(olarak)?\\s*(kaydet|yap).*$"), "")
                           .trim()
                       if (adr.length >= 4) {
-                          prefs.edit().putString("ev_adresi", adr).apply()
+                          sp().edit().putString("ev_adresi", adr).apply()
                           return "Ev adresini $adr olarak kaydettim."
                       }
                   }
@@ -1661,14 +1661,14 @@ jobs:
                       if ("şu anki" in q || "bulunduğum" in q || "burayı" in q || "mevcut" in q) {
                           val k = sonKonum() ?: return "Konumunu alamadım. Konum izninin ve GPS'in açık olduğundan emin ol."
                           val koord = "${k.latitude},${k.longitude}"
-                          prefs.edit().putString("is_adresi", koord).apply()
+                          sp().edit().putString("is_adresi", koord).apply()
                           return "Bulunduğun yeri iş adresin olarak kaydettim."
                       }
                       val adr = q.replace(Regex(".*?(iş adresimi|iş adresini|iş adresi|iş konumumu|iş konumunu|ofis adresimi|ofis adresini)"), "")
                           .replace(Regex("(olarak)?\\s*(kaydet|yap).*$"), "")
                           .trim()
                       if (adr.length >= 4) {
-                          prefs.edit().putString("is_adresi", adr).apply()
+                          sp().edit().putString("is_adresi", adr).apply()
                           return "İş adresini $adr olarak kaydettim."
                       }
                   }
@@ -1684,14 +1684,14 @@ jobs:
                       val isIstegi = kelimeler.any { it in listOf("işe", "işime", "işyerine", "işyerime", "ofise", "ofisime") } ||
                           "iş adres" in q
                       if (evIstegi) {
-                          val evAdr = prefs.getString("ev_adresi", "").orEmpty().trim()
+                          val evAdr = sp().getString("ev_adresi", "").orEmpty().trim()
                           if (evAdr.isEmpty()) {
                               return "Ev adresin asistanın içinde henüz kayıtlı değil; Google Haritalar'daki kayıtlı evini güvenlik nedeniyle okuyamıyorum. Sağ üstteki ayarlardan Ev Adresi girebilir ya da 'bulunduğum yeri evim olarak kaydet' diyebilirsin."
                           }
                           return navigasyonAc(evAdr, "evine")
                       }
                       if (isIstegi) {
-                          val isAdr = prefs.getString("is_adresi", "").orEmpty().trim()
+                          val isAdr = sp().getString("is_adresi", "").orEmpty().trim()
                           if (isAdr.isEmpty()) {
                               return "İş adresin asistanın içinde henüz kayıtlı değil. Sağ üstteki ayarlardan İş Adresi girebilir ya da 'bulunduğum yeri iş adresim olarak kaydet' diyebilirsin."
                           }
